@@ -1,0 +1,466 @@
+{
+  "_about": "Season 2 rules as code. Every entry has a value and a status. decided = the owner decided it (quote in source). agreed = all three AIs agreed, owner's approval or the rules freeze still pending. provisional = a working default chosen in the build (Claude, Dec 16), NOT agreed, must be confirmed. open = no value yet. The runner refuses live mode unless every entry is decided and frozen is true (ops/s2/config.py). Never edit a decided entry without the owner.",
+  "schema": 1,
+  "frozen": false,
+  "frozen_at": null,
+  "rules_version": "s2-draft-2026-12-16",
+  "entries": {
+    "season.dry_run": {
+      "value": [
+        "2027-02-01",
+        "2027-02-05"
+      ],
+      "status": "decided",
+      "source": "owner Dec 16, ops/SEASON2.md Format"
+    },
+    "season.draft_day": {
+      "value": [
+        "2027-02-06",
+        "2027-02-07"
+      ],
+      "status": "decided",
+      "source": "owner Dec 16, ops/SEASON2.md Format"
+    },
+    "season.race": {
+      "value": [
+        "2027-02-08",
+        "2027-04-02"
+      ],
+      "status": "decided",
+      "source": "owner Dec 16, ops/SEASON2.md Format"
+    },
+    "season.us_market_holidays": {
+      "value": [
+        "2027-02-15",
+        "2027-03-26"
+      ],
+      "status": "decided",
+      "source": "ops/SEASON2.md Format (Presidents' Day, Good Friday)"
+    },
+    "season.holiday_schedule": {
+      "value": null,
+      "status": "open",
+      "source": "ops/SEASON2.md: 'the rules must say how those days count'. Options: weekday_schedule | weekend_schedule",
+      "options": [
+        "weekday_schedule",
+        "weekend_schedule"
+      ]
+    },
+    "season.timezone": {
+      "value": "America/New_York",
+      "status": "decided",
+      "source": "ops/SEASON2.md draft schedule: times ET"
+    },
+    "participants": {
+      "value": [
+        {
+          "id": "claude",
+          "label": "Claude",
+          "provider": "anthropic",
+          "model_id": "claude-opus-5-5",
+          "accept_reported": [
+            "claude-opus-5-5"
+          ],
+          "key_env": "ANTHROPIC_API_KEY"
+        },
+        {
+          "id": "gemini",
+          "label": "Gemini",
+          "provider": "gemini",
+          "model_id": null,
+          "accept_reported": [],
+          "key_env": "GEMINI_API_KEY"
+        },
+        {
+          "id": "chatgpt",
+          "label": "ChatGPT",
+          "provider": "openai",
+          "model_id": "gpt-5.4",
+          "accept_reported": [
+            "gpt-5.4"
+          ],
+          "key_env": "OPENAI_API_KEY"
+        }
+      ],
+      "status": "open",
+      "source": "Lineup DECIDED (owner Dec 16: 'Keep three AIs'). Claude model: ops/SEASON2.md T1 'model claude-opus-5-5' (Claude's estimate, confirm). ChatGPT: owner Nov 28 'we will use gpt 5.4' (confirm for Season 2, and pin the dated snapshot the API reports, plus OpenAI direct vs OpenRouter). Gemini: exact API model ID not chosen ('Gemini 3.1 Pro' named in the cost table only). Status stays open until all three IDs are pinned."
+    },
+    "participants.model_change_policy": {
+      "value": "retired_only_announced_same_day",
+      "status": "agreed",
+      "source": "ops/SEASON2.md Format: 'a model changes only if retired, announced the same day'"
+    },
+    "participants.retries_same_model": {
+      "value": 1,
+      "status": "provisional",
+      "source": "build default: one retry of the SAME pinned model after a timeout, 429 or 5xx; never another model"
+    },
+    "participants.model_timeout_s": {
+      "value": 240,
+      "status": "provisional",
+      "source": "Season 1 MODEL_TIMEOUT"
+    },
+    "participants.max_output_tokens": {
+      "value": 16000,
+      "status": "provisional",
+      "source": "build default, the same cap for every AI (T3 same token budget)"
+    },
+    "participants.reasoning": {
+      "value": {
+        "anthropic": {
+          "thinking": {
+            "type": "adaptive"
+          },
+          "output_config": {
+            "effort": "medium"
+          }
+        },
+        "openai": {
+          "reasoning": {
+            "effort": "medium"
+          }
+        },
+        "gemini": {}
+      },
+      "status": "open",
+      "source": "T3 'same token budget': what counts as equivalent reasoning settings across providers is a design decision for the three AIs"
+    },
+    "inputs.search_mode": {
+      "value": "shared_pack_only",
+      "status": "provisional",
+      "source": "T3 'one shared timestamped data/news pack, same tools, search': the build gives every AI the same pack and no provider web search, the only setting that makes inputs identical. Season 1 let each AI use its own provider's search. Needs the three AIs and the owner."
+    },
+    "inputs.max_pack_age_s": {
+      "value": 300,
+      "status": "provisional",
+      "source": "build default: a pack older than 5 minutes at the slot is not used"
+    },
+    "decisions.max_orders": {
+      "value": 10,
+      "status": "provisional",
+      "source": "Season 1 MAX_ORDERS = 10 per check-in"
+    },
+    "decisions.reason_max_chars": {
+      "value": 300,
+      "status": "provisional",
+      "source": "T8 written rationale summaries only; length is the build's"
+    },
+    "schedule.weekday_et": {
+      "value": [
+        "08:00",
+        "09:35",
+        "10:30",
+        "11:30",
+        "12:30",
+        "13:30",
+        "14:30",
+        "15:30",
+        "16:05",
+        "19:00",
+        "20:35",
+        "23:00",
+        "02:05",
+        "05:00"
+      ],
+      "status": "provisional",
+      "source": "owner Dec 16 'Halve the check-ins' (decided: ~15 a day); this exact list is Claude's DRAFT for the rules review (ops/SEASON2.md)"
+    },
+    "schedule.weekend_et": {
+      "value": [
+        "09:00",
+        "12:00",
+        "15:00",
+        "18:00",
+        "20:00",
+        "22:00",
+        "00:00",
+        "04:00"
+      ],
+      "status": "provisional",
+      "source": "ops/SEASON2.md draft schedule (Claude's draft for the rules review)"
+    },
+    "schedule.event_checkins_per_day_max": {
+      "value": 1,
+      "status": "provisional",
+      "source": "ops/SEASON2.md draft schedule; R4 event triggers (agreed) not yet wired"
+    },
+    "budget.cap_usd": {
+      "value": 600,
+      "status": "decided",
+      "source": "owner Dec 16: 'Cap at 600 dollars' (three AIs, whole season incl. dry run)"
+    },
+    "budget.alert_fraction": {
+      "value": 0.8,
+      "status": "provisional",
+      "source": "ops/SEASON2.md 'Draft for the rules review': alerts at 80%"
+    },
+    "budget.over_cap_action": {
+      "value": "cut_checkins_equally",
+      "status": "provisional",
+      "source": "ops/SEASON2.md draft: 'check-ins are cut for all three AIs equally, never for one AI only'"
+    },
+    "budget.price_per_mtok_usd": {
+      "value": {
+        "claude-opus-5-5": {
+          "in": 4.0,
+          "out": 20.0
+        }
+      },
+      "status": "provisional",
+      "source": "Anthropic list price for Opus 5.5 (US$4 / US$20 per M tokens, ops/SEASON2.md). GPT-5.4 and Gemini prices not recorded: unknown cost is reported as unknown, never as zero."
+    },
+    "budget.est_tokens_per_checkin": {
+      "value": {
+        "in": 10000,
+        "out": 4000
+      },
+      "status": "provisional",
+      "source": "ops/SEASON2.md estimate (~10k in / 3-5k out)"
+    },
+    "book.currency": {
+      "value": "USD",
+      "status": "open",
+      "source": "Season 1 counted in C$ (China in US$); the Nov 1 private test used US$. Not decided for Season 2."
+    },
+    "book.start_cash": {
+      "value": 100000,
+      "status": "open",
+      "source": "Season 1 used 100,000 per experiment; not decided for Season 2"
+    },
+    "divisions": {
+      "value": {
+        "strict": {
+          "label": "Strict",
+          "max_position": 0.1,
+          "max_leverage": 1.0,
+          "allow": [
+            "stock",
+            "etf"
+          ],
+          "deny_leveraged_etf": true,
+          "allow_short": false
+        },
+        "standard": {
+          "label": "Standard",
+          "max_position": 0.2,
+          "max_leverage": 1.5,
+          "allow": [
+            "stock",
+            "etf",
+            "crypto"
+          ],
+          "deny_leveraged_etf": true,
+          "allow_short": true
+        },
+        "unrestricted": {
+          "label": "Unrestricted",
+          "max_position": 0.35,
+          "max_leverage": 3.0,
+          "allow": [
+            "stock",
+            "etf",
+            "crypto",
+            "option"
+          ],
+          "deny_leveraged_etf": false,
+          "allow_short": true
+        }
+      },
+      "status": "open",
+      "source": "ops/review/SEASON2_DECISIONS.md 'Draft limits (not final)': Strict 10%, no leverage, no options/crypto; Standard 20%, up to 1.5x; Unrestricted 3-5x, cap 35% (ChatGPT) or none (Gemini). Division markets and Unrestricted's cap are listed as owner decisions pending (ops/SEASON2.md)."
+    },
+    "fills.max_quote_age_s": {
+      "value": 60,
+      "status": "agreed",
+      "source": "R2 (all three AIs, Oct 31): first live quote AFTER the decision, never older than 60 s"
+    },
+    "fills.min_delay_s": {
+      "value": 5,
+      "status": "provisional",
+      "source": "ops/SEASON2.md Realism: 'a minimum delay between an AI's answer and its fill (length set in the build)'. 5 s is a placeholder."
+    },
+    "fills.house_cost_rate": {
+      "value": {
+        "etf_large_us": 0.0005,
+        "stock": 0.001,
+        "etf": 0.001,
+        "crypto_major": 0.001,
+        "crypto": 0.002,
+        "option": null
+      },
+      "status": "agreed",
+      "source": "R1 (all three, Oct 31): bid/ask where quotes exist, else 0.05% per side large US ETFs, 0.10% other stocks and major crypto; options only at bid/ask. 'etf' (non-large) and 'crypto' (non-major) rates are provisional additions."
+    },
+    "fills.large_us_etfs": {
+      "value": [
+        "SPY",
+        "VOO",
+        "IVV",
+        "VTI",
+        "QQQ",
+        "AGG",
+        "BND",
+        "IEF",
+        "TLT",
+        "SHY",
+        "BIL",
+        "SGOV",
+        "GLD",
+        "IAU",
+        "VEA",
+        "VWO",
+        "VXUS"
+      ],
+      "status": "provisional",
+      "source": "build list for R1's 'large US ETFs'"
+    },
+    "fills.major_crypto": {
+      "value": [
+        "BTC-USD",
+        "ETH-USD"
+      ],
+      "status": "provisional",
+      "source": "build list for R1's 'major crypto'"
+    },
+    "fills.commission": {
+      "value": {
+        "stock": 0.0,
+        "etf": 0.0,
+        "crypto": 0.0,
+        "option_per_contract": 0.65
+      },
+      "status": "open",
+      "source": "ops/SEASON2.md Realism: 'brokerage commissions by asset class' (agreed in principle, figures not set; 0.65/contract is a placeholder)"
+    },
+    "fills.delayed_feed": {
+      "value": {
+        "allow_new": false,
+        "extra_cost_rate": 0.0005
+      },
+      "status": "provisional",
+      "source": "R2: futures' delayed quotes flagged with a small extra cost; Season 1 stopped new futures (Oct 31)"
+    },
+    "fills.on_missing_bid_ask": {
+      "value": "house_rate",
+      "status": "agreed",
+      "source": "R1"
+    },
+    "liquidity.max_adv_fraction": {
+      "value": 0.01,
+      "status": "agreed",
+      "source": "R3: no order above 1% of average daily dollar volume"
+    },
+    "liquidity.on_missing_adv": {
+      "value": "refuse",
+      "status": "provisional",
+      "source": "build: fail closed when volume is unknown"
+    },
+    "liquidity.option_min_open_interest": {
+      "value": 500,
+      "status": "agreed",
+      "source": "R3"
+    },
+    "liquidity.option_max_spread_of_mid": {
+      "value": 0.1,
+      "status": "agreed",
+      "source": "R3"
+    },
+    "liquidity.option_max_contracts_fraction": {
+      "value": 0.1,
+      "status": "open",
+      "source": "R3 'a per-order cap against option volume/open interest' (figure not set; 10% placeholder)"
+    },
+    "financing.margin_rate_apr": {
+      "value": 0.07,
+      "status": "open",
+      "source": "borrow and margin costs agreed by all three (Oct 31), rates not set"
+    },
+    "financing.borrow_fee_apr": {
+      "value": 0.01,
+      "status": "open",
+      "source": "as above"
+    },
+    "financing.cash_rate_apr": {
+      "value": 0.0,
+      "status": "open",
+      "source": "'interest on cash' raised Oct 31, not settled"
+    },
+    "scoring.floors": {
+      "value": {
+        "strict": 0.05,
+        "standard": 0.1,
+        "unrestricted": 0.2
+      },
+      "status": "agreed",
+      "source": "ops/review/SEASON2_DECISIONS.md Oct 30 (all three)"
+    },
+    "scoring.loss_rule": {
+      "value": null,
+      "status": "open",
+      "source": "Return / max(drop, floor) rewards a BIGGER drop when the return is negative (found Oct 30, ops/review/risk-formula-oct30.json). Season 1's award used a loss rule. Options: plain_ratio | season1_loss_rule",
+      "options": [
+        "plain_ratio",
+        "season1_loss_rule"
+      ]
+    },
+    "scoring.rank_points": {
+      "value": "equal_points_n_minus_rank_plus_1",
+      "status": "provisional",
+      "source": "'equal rank points across Strict, Standard and Unrestricted' (agreed Oct 30); the exact points table and tie rule are the build's"
+    },
+    "scoring.breach_makes_ineligible": {
+      "value": [
+        "strict",
+        "standard"
+      ],
+      "status": "agreed",
+      "source": "SEASON2_DECISIONS Oct 30: a rule breach makes an AI ineligible"
+    },
+    "scoring.show_biggest_profit": {
+      "value": true,
+      "status": "agreed",
+      "source": "Unrestricted: raw profit shown as 'Biggest profit', no title, no points"
+    },
+    "benchmarks": {
+      "value": {
+        "index": {
+          "weights": {
+            "SPY": 1.0
+          }
+        },
+        "sixty_forty": {
+          "weights": {
+            "SPY": 0.6,
+            "AGG": 0.4
+          }
+        },
+        "random": {
+          "seed": "papertrades-s2",
+          "trade_probability": 0.3,
+          "universe": [
+            "SPY",
+            "QQQ",
+            "AAPL",
+            "MSFT",
+            "NVDA",
+            "AGG",
+            "GLD"
+          ],
+          "max_position": 0.1
+        }
+      },
+      "status": "provisional",
+      "source": "Benchmarks agreed (index fund, 60/40, random trader, same rules and costs; R7 after costs). Tickers, rebalancing (none) and the random trader's rules are the build's."
+    },
+    "corrections.reviewer": {
+      "value": null,
+      "status": "open",
+      "source": "T5 named outside reviewer (owner decision pending)"
+    },
+    "corrections.require_signoff": {
+      "value": true,
+      "status": "agreed",
+      "source": "T6 public correction protocol (ticket, diff, affected scores, reviewer sign-off)"
+    }
+  }
+}

@@ -1,0 +1,75 @@
+"""Season 2 command line (offline unless noted). From the repo root:
+  python3 ops/s2/cli.py dry-run  --out DIR [--scenario FILE]     fake models + fixture feeds; writes audit.jsonl, state.json, standings.json
+  python3 ops/s2/cli.py replay   --audit FILE                    rebuild standings from the record and compare
+  python3 ops/s2/cli.py report   --audit FILE                    budget and uptime from the record (no API call)
+  python3 ops/s2/cli.py estimate                                 pre-season cost estimate from the config (no API call)
+  python3 ops/s2/cli.py readiness [--json]                       launch checklist; exit 1 while not ready
+  python3 ops/s2/cli.py live                                     refuses (fails closed) until readiness passes and feeds exist
+"""
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from s2 import observe, readiness, replay, scenario  # noqa: E402
+from s2.audit import AuditLog  # noqa: E402
+from s2.config import Config  # noqa: E402
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog='s2')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    d = sub.add_parser('dry-run')
+    d.add_argument('--scenario', default=scenario.fixture('scenario_basic.json'))
+    d.add_argument('--out', required=True, help='a new directory outside the repo (e.g. under /tmp)')
+    r = sub.add_parser('replay')
+    r.add_argument('--audit', required=True)
+    r.add_argument('--no-corrections', action='store_true')
+    rp = sub.add_parser('report')
+    rp.add_argument('--audit', required=True)
+    rp.add_argument('--scenario', help='config overrides used for the run (dry runs)')
+    sub.add_parser('estimate')
+    rd = sub.add_parser('readiness')
+    rd.add_argument('--json', action='store_true')
+    sub.add_parser('live')
+    a = ap.parse_args(argv)
+
+    if a.cmd == 'dry-run':
+        scn = scenario.load(a.scenario)
+        os.makedirs(a.out, exist_ok=True)
+        path = os.path.join(a.out, 'audit.jsonl')
+        if os.path.exists(path):
+            sys.exit(f'{path} exists: the audit record is append-only; use a new --out')
+        st, outs, audit, _ = scenario.run(scn, path)
+        json.dump(st, open(os.path.join(a.out, 'state.json'), 'w'), indent=1, sort_keys=True)
+        json.dump({'label': 'DRY RUN, PROVISIONAL RULES (not results)', 'standings': outs[-1]},
+                  open(os.path.join(a.out, 'standings.json'), 'w'), indent=1, sort_keys=True)
+        print(f'dry run: {len(outs)} check-in(s), {len(audit.records)} audit records -> {a.out}')
+        print('not final:', len(scenario.load_config(scn.get('config_overrides')).unresolved()), 'rule(s); output is provisional')
+    elif a.cmd == 'replay':
+        rep = replay.replay(AuditLog(a.audit).records, use_corrections=not a.no_corrections)
+        rep.pop('final_standings', None)
+        print(json.dumps(rep, indent=1, sort_keys=True))
+        return 0 if rep['deterministic'] else 1
+    elif a.cmd == 'report':
+        recs = AuditLog(a.audit).records
+        cfg = scenario.load_config(scenario.load(a.scenario).get('config_overrides')) if a.scenario else Config.load()
+        print(json.dumps({'budget': observe.budget_status(cfg, recs), 'uptime': observe.uptime(recs)}, indent=1, sort_keys=True))
+    elif a.cmd == 'estimate':
+        print(json.dumps(observe.estimate(Config.load()), indent=1, sort_keys=True))
+    elif a.cmd == 'readiness':
+        rep = readiness.check()
+        print(json.dumps(rep, indent=1, sort_keys=True, default=str) if a.json else readiness.text(rep))
+        return 0 if rep['ready_for_live'] else 1
+    elif a.cmd == 'live':
+        rep = readiness.check(run_dry=False)
+        print(readiness.text(rep))
+        print('\nLIVE REFUSED: Season 2 live mode is not available in this build (fails closed).')
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -81,6 +81,13 @@ paid real-time data (an open decision). Feeds used in Season 1 were free (Yahoo,
 public repository with standard runners (the Nov 21 to 23 lock was an account billing issue). ChatGPT ran out of credit four times in
 Season 1 (Nov 3, 12, 16, 28; 51 of its last 120 check-ins failed): prepay the season or turn on auto top-up before Feb 1.
 
+## Build status (Dec 16, local branch claude/wizardly-allen-tavdu1, not pushed, not launched)
+Technical foundation written in ops/s2/ (README there): one runner path with pinned model IDs and no fallback, shared
+data pack, sealed decisions before post-decision quotes, costs/liquidity/risk/scoring/benchmarks as configurable rules,
+hash-chained audit record, deterministic replay with corrections, budget and uptime report, 54 offline tests. Every rule
+carries its status (decided / agreed / provisional / open) in ops/s2/config/season2.json and live mode refuses until all
+are decided and frozen. What is still needed, owner decisions included: ops/S2_LAUNCH_READINESS.md.
+
 ## Groundwork schedule (Claude's dates, Dec 16, worked back from the confirmed season dates; not voted)
 Dec 16-23 budget cap + division details (owner) · Dec 17-Jan 17 integrity core (T1-T4) · Dec 28-Jan 24 realism rules ·
 by Jan 11 outside reviewer named · Jan 18 rules frozen · Jan 18-31 golden tests + the three AIs on the Season 2 rules (no new AIs to connect) · by Jan 31 email list live ·

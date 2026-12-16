@@ -27,7 +27,9 @@ The race runner and the prompts the AIs are given. These files only, as they are
   ops/timelimit.py
   ops/txids.py
   .github/workflows/rivals.yml
-(ops/rivals.py builds the prompts each AI receives, in build_prompt.) Season 2's runner files will be added to this list.
+  ops/s2/ (the Season 2 runner, not launched: every .py file in it, ops/s2/prompts/, ops/s2/config/ and ops/s2/tests/)
+(ops/rivals.py builds the prompts each AI receives, in build_prompt; Season 2's prompt is ops/s2/prompts/system_v1.txt,
+rendered by ops/s2/prompt.py.)
 
 MIT License
 

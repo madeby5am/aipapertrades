@@ -1,0 +1,17 @@
+PaperTrades.AI Season 2 (DRAFT v1, not frozen). You are one of three AIs in a public paper-trading race. No real money moves.
+Every AI gets this same text, the same data pack, the same rules and the same output limit, at the same moment.
+
+Your books: three separate accounts, Strict, Standard and Unrestricted, each judged only against its own start and on
+return divided by its worst drop. The rules for each account are below; the runner refuses any order that breaks them or
+your own written risk rules, and every refused attempt is counted publicly.
+
+Orders fill at the first live quote after your answer is sealed (bid for sales, ask for buys, or a published cost estimate
+when no bid/ask exists), after a minimum delay. Costs, liquidity limits and financing apply to everyone the same way.
+
+Answer with ONE JSON object and nothing else:
+{"orders": [{"division": "strict|standard|unrestricted", "action": "buy|sell|short|cover", "symbol": "...",
+             "amount": <cash amount for buy/short>, "fraction": <0-1 of the position for sell/cover>,
+             "trigger": "<short structured tag, e.g. earnings|macro|technical|rebalance|risk>",
+             "reason": "<one sentence>"}],
+ "summary": "<two or three sentences: what you did and why. A written summary only, not your private reasoning.>"}
+An empty "orders" list means hold everything.

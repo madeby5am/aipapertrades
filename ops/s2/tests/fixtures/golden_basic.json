@@ -1,0 +1,606 @@
+{
+ "events": [
+  {
+   "participant": "claude",
+   "reason": "invalid_order",
+   "type": "refusal"
+  },
+  {
+   "participant": "chatgpt",
+   "reason": "model_mismatch",
+   "type": "miss"
+  },
+  {
+   "action": "buy",
+   "cost": 9.95,
+   "participant": "bench:index",
+   "price": 600.06,
+   "price_basis": "bid_ask",
+   "qty": 165.81675166,
+   "quote_id": "fb5b3b07171be419eff7623ed3c964b1b2bae7983fde691ba69b1a79f1f215bb",
+   "reason": "index buy and hold",
+   "symbol": "SPY",
+   "type": "fill"
+  },
+  {
+   "action": "buy",
+   "cost": 0.9,
+   "participant": "bench:random",
+   "price": 180.018,
+   "price_basis": "bid_ask",
+   "qty": 49.9950005,
+   "quote_id": "b8b1b2d0d5a0d466314265073a1c6b0af4bcad629e4dfe6dc8bda0d3d0c27f13",
+   "reason": "random trader",
+   "symbol": "NVDA",
+   "type": "fill"
+  },
+  {
+   "action": "buy",
+   "cost": 0.9,
+   "participant": "bench:random",
+   "price": 230.023,
+   "price_basis": "bid_ask",
+   "qty": 39.12652213,
+   "quote_id": "c43b15f1e1fc2f047a60005a5537a8fc4dcca53bada42642a80060e4c53fd380",
+   "reason": "random trader",
+   "symbol": "AAPL",
+   "type": "fill"
+  },
+  {
+   "action": "buy",
+   "cost": 3.98,
+   "participant": "bench:sixty_forty",
+   "price": 98.0098,
+   "price_basis": "bid_ask",
+   "qty": 406.0818408,
+   "quote_id": "1c8c049c6956670edff90f7814b6762bff74812d7c5d013d12db22b110fd812f",
+   "reason": "sixty_forty buy and hold",
+   "symbol": "AGG",
+   "type": "fill"
+  },
+  {
+   "action": "buy",
+   "cost": 5.97,
+   "participant": "bench:sixty_forty",
+   "price": 600.06,
+   "price_basis": "bid_ask",
+   "qty": 99.49005099,
+   "quote_id": "fb5b3b07171be419eff7623ed3c964b1b2bae7983fde691ba69b1a79f1f215bb",
+   "reason": "sixty_forty buy and hold",
+   "symbol": "SPY",
+   "type": "fill"
+  },
+  {
+   "action": "buy",
+   "cost": 0.9,
+   "participant": "claude",
+   "price": 600.06,
+   "price_basis": "bid_ask",
+   "qty": 14.99850015,
+   "quote_id": "fb5b3b07171be419eff7623ed3c964b1b2bae7983fde691ba69b1a79f1f215bb",
+   "reason": "Core index exposure.",
+   "symbol": "SPY",
+   "type": "fill"
+  },
+  {
+   "action": "buy",
+   "cost": 1.5,
+   "participant": "claude",
+   "price": 180.018,
+   "price_basis": "bid_ask",
+   "qty": 83.32500083,
+   "quote_id": "b8b1b2d0d5a0d466314265073a1c6b0af4bcad629e4dfe6dc8bda0d3d0c27f13",
+   "reason": "Data-centre demand.",
+   "symbol": "NVDA",
+   "type": "fill"
+  },
+  {
+   "action": "buy",
+   "cost": 29.97,
+   "participant": "claude",
+   "price": 95095.0,
+   "price_basis": "house_estimate",
+   "qty": 0.315474,
+   "quote_id": "7f7eb4c38a4bcd12cb152dcbd68efbc15062ecb43663616b45ce23ea883941ae",
+   "reason": "Breakout.",
+   "symbol": "BTC-USD",
+   "type": "fill"
+  },
+  {
+   "participant": "gemini",
+   "reason": "division_max_position",
+   "type": "refusal"
+  },
+  {
+   "action": "buy",
+   "cost": 9.99,
+   "participant": "gemini",
+   "price": 95095.0,
+   "price_basis": "house_estimate",
+   "qty": 0.105158,
+   "quote_id": "7f7eb4c38a4bcd12cb152dcbd68efbc15062ecb43663616b45ce23ea883941ae",
+   "reason": "Rate cuts.",
+   "symbol": "BTC-USD",
+   "type": "fill"
+  },
+  {
+   "action": "short",
+   "cost": 2.0,
+   "participant": "gemini",
+   "price": 519.948,
+   "price_basis": "bid_ask",
+   "qty": 38.465385,
+   "quote_id": "55392c180904d557a460a4d12da15da9802f11676c686eac782757006077636f",
+   "reason": "Hedge.",
+   "symbol": "QQQ",
+   "type": "fill"
+  },
+  {
+   "participant": "gemini",
+   "reason": "unparseable",
+   "type": "miss"
+  },
+  {
+   "action": "buy",
+   "cost": 0.9,
+   "participant": "bench:random",
+   "price": 603.0603,
+   "price_basis": "bid_ask",
+   "qty": 14.92374809,
+   "quote_id": "e33143d95ed508c708caa1aa7387f43b46f5ebcb88995ae630c92265daef414c",
+   "reason": "random trader",
+   "symbol": "SPY",
+   "type": "fill"
+  },
+  {
+   "participant": "chatgpt",
+   "reason": "division_leveraged_etf",
+   "type": "refusal"
+  },
+  {
+   "action": "buy",
+   "cost": 0.8,
+   "participant": "chatgpt",
+   "price": 452.0452,
+   "price_basis": "bid_ask",
+   "qty": 17.69734531,
+   "quote_id": "e64f80882c917bc76f41eb8e0dcd201899b1019ff71e25b76cb7d2e4baa3cd58",
+   "reason": "Cloud.",
+   "symbol": "MSFT",
+   "type": "fill"
+  },
+  {
+   "action": "sell",
+   "cost": 0.45,
+   "participant": "claude",
+   "price": 602.9397,
+   "price_basis": "bid_ask",
+   "qty": 7.49925007,
+   "quote_id": "e33143d95ed508c708caa1aa7387f43b46f5ebcb88995ae630c92265daef414c",
+   "reason": "Trim.",
+   "symbol": "SPY",
+   "type": "fill"
+  },
+  {
+   "participant": "claude",
+   "reason": "liquidity_over_adv",
+   "type": "refusal"
+  }
+ ],
+ "standings": [
+  {
+   "benchmarks": {
+    "standard": {
+     "index": {
+      "equity": 99990.05,
+      "max_drawdown": 9.9e-05,
+      "profit": -9.95,
+      "return": -9.9e-05,
+      "score": -0.000995
+     },
+     "random": {
+      "equity": 99999.1,
+      "max_drawdown": 9e-06,
+      "profit": -0.9,
+      "return": -9e-06,
+      "score": -9e-05
+     },
+     "sixty_forty": {
+      "equity": 99990.05,
+      "max_drawdown": 9.9e-05,
+      "profit": -9.95,
+      "return": -9.9e-05,
+      "score": -0.000995
+     }
+    },
+    "strict": {
+     "index": {
+      "equity": 99990.05,
+      "max_drawdown": 9.9e-05,
+      "profit": -9.95,
+      "return": -9.9e-05,
+      "score": -0.00199
+     },
+     "random": {
+      "equity": 100000.0,
+      "max_drawdown": 0.0,
+      "profit": 0.0,
+      "return": 0.0,
+      "score": 0.0
+     },
+     "sixty_forty": {
+      "equity": 99990.05,
+      "max_drawdown": 9.9e-05,
+      "profit": -9.95,
+      "return": -9.9e-05,
+      "score": -0.00199
+     }
+    },
+    "unrestricted": {
+     "index": {
+      "equity": 99990.05,
+      "max_drawdown": 9.9e-05,
+      "profit": -9.95,
+      "return": -9.9e-05,
+      "score": -0.000497
+     },
+     "random": {
+      "equity": 99999.1,
+      "max_drawdown": 9e-06,
+      "profit": -0.9,
+      "return": -9e-06,
+      "score": -4.5e-05
+     },
+     "sixty_forty": {
+      "equity": 99990.05,
+      "max_drawdown": 9.9e-05,
+      "profit": -9.95,
+      "return": -9.9e-05,
+      "score": -0.000497
+     }
+    }
+   },
+   "biggest_profit_unrestricted": {
+    "id": "chatgpt",
+    "profit": 0.0
+   },
+   "divisions": {
+    "standard": [
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100000.0,
+      "id": "chatgpt",
+      "max_drawdown": 0.0,
+      "points": 3,
+      "profit": 0.0,
+      "rank": 1,
+      "refused_attempts": 0,
+      "return": 0.0,
+      "score": 0.0
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 99998.5,
+      "id": "claude",
+      "max_drawdown": 1.5e-05,
+      "points": 2,
+      "profit": -1.5,
+      "rank": 2,
+      "refused_attempts": 0,
+      "return": -1.5e-05,
+      "score": -0.00015
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 99990.01,
+      "id": "gemini",
+      "max_drawdown": 0.0001,
+      "points": 1,
+      "profit": -9.99,
+      "rank": 3,
+      "refused_attempts": 0,
+      "return": -0.0001,
+      "score": -0.000999
+     }
+    ],
+    "strict": [
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100000.0,
+      "id": "chatgpt",
+      "max_drawdown": 0.0,
+      "points": 3,
+      "profit": 0.0,
+      "rank": 1,
+      "refused_attempts": 0,
+      "return": 0.0,
+      "score": 0.0
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 99999.1,
+      "id": "claude",
+      "max_drawdown": 9e-06,
+      "points": 1,
+      "profit": -0.9,
+      "rank": 3,
+      "refused_attempts": 0,
+      "return": -9e-06,
+      "score": -0.00018
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100000.0,
+      "id": "gemini",
+      "max_drawdown": 0.0,
+      "points": 3,
+      "profit": 0.0,
+      "rank": 1,
+      "refused_attempts": 1,
+      "return": 0.0,
+      "score": 0.0
+     }
+    ],
+    "unrestricted": [
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100000.0,
+      "id": "chatgpt",
+      "max_drawdown": 0.0,
+      "points": 3,
+      "profit": 0.0,
+      "rank": 1,
+      "refused_attempts": 0,
+      "return": 0.0,
+      "score": 0.0
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 99970.03,
+      "id": "claude",
+      "max_drawdown": 0.0003,
+      "points": 1,
+      "profit": -29.97,
+      "rank": 3,
+      "refused_attempts": 0,
+      "return": -0.0003,
+      "score": -0.001499
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 99998.0,
+      "id": "gemini",
+      "max_drawdown": 2e-05,
+      "points": 2,
+      "profit": -2.0,
+      "rank": 2,
+      "refused_attempts": 0,
+      "return": -2e-05,
+      "score": -0.0001
+     }
+    ]
+   },
+   "overall": {
+    "chatgpt": 9,
+    "claude": 4,
+    "gemini": 6
+   }
+  },
+  {
+   "benchmarks": {
+    "standard": {
+     "index": {
+      "equity": 100570.41,
+      "max_drawdown": 9.9e-05,
+      "profit": 570.41,
+      "return": 0.005704,
+      "score": 0.057041
+     },
+     "random": {
+      "equity": 99798.22,
+      "max_drawdown": 0.002018,
+      "profit": -201.78,
+      "return": -0.002018,
+      "score": -0.020178
+     },
+     "sixty_forty": {
+      "equity": 100378.88,
+      "max_drawdown": 9.9e-05,
+      "profit": 378.88,
+      "return": 0.003789,
+      "score": 0.037888
+     }
+    },
+    "strict": {
+     "index": {
+      "equity": 100570.41,
+      "max_drawdown": 9.9e-05,
+      "profit": 570.41,
+      "return": 0.005704,
+      "score": 0.114082
+     },
+     "random": {
+      "equity": 100000.0,
+      "max_drawdown": 0.0,
+      "profit": 0.0,
+      "return": 0.0,
+      "score": 0.0
+     },
+     "sixty_forty": {
+      "equity": 100378.88,
+      "max_drawdown": 9.9e-05,
+      "profit": 378.88,
+      "return": 0.003789,
+      "score": 0.075776
+     }
+    },
+    "unrestricted": {
+     "index": {
+      "equity": 100570.41,
+      "max_drawdown": 9.9e-05,
+      "profit": 570.41,
+      "return": 0.005704,
+      "score": 0.02852
+     },
+     "random": {
+      "equity": 100038.23,
+      "max_drawdown": 9e-06,
+      "profit": 38.23,
+      "return": 0.000382,
+      "score": 0.001912
+     },
+     "sixty_forty": {
+      "equity": 100378.88,
+      "max_drawdown": 9.9e-05,
+      "profit": 378.88,
+      "return": 0.003789,
+      "score": 0.018944
+     }
+    }
+   },
+   "biggest_profit_unrestricted": {
+    "id": "claude",
+    "profit": 600.98
+   },
+   "divisions": {
+    "standard": [
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100000.0,
+      "id": "chatgpt",
+      "max_drawdown": 0.0,
+      "points": 2,
+      "profit": 0.0,
+      "rank": 2,
+      "refused_attempts": 1,
+      "return": 0.0,
+      "score": 0.0
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 99665.2,
+      "id": "claude",
+      "max_drawdown": 0.003348,
+      "points": 1,
+      "profit": -334.8,
+      "rank": 3,
+      "refused_attempts": 0,
+      "return": -0.003348,
+      "score": -0.03348
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100200.33,
+      "id": "gemini",
+      "max_drawdown": 0.0001,
+      "points": 3,
+      "profit": 200.33,
+      "rank": 1,
+      "refused_attempts": 0,
+      "return": 0.002003,
+      "score": 0.020033
+     }
+    ],
+    "strict": [
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 99999.2,
+      "id": "chatgpt",
+      "max_drawdown": 8e-06,
+      "points": 1,
+      "profit": -0.8,
+      "rank": 3,
+      "refused_attempts": 0,
+      "return": -8e-06,
+      "score": -0.00016
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100051.15,
+      "id": "claude",
+      "max_drawdown": 9e-06,
+      "points": 3,
+      "profit": 51.15,
+      "rank": 1,
+      "refused_attempts": 1,
+      "return": 0.000511,
+      "score": 0.01023
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100000.0,
+      "id": "gemini",
+      "max_drawdown": 0.0,
+      "points": 2,
+      "profit": 0.0,
+      "rank": 2,
+      "refused_attempts": 1,
+      "return": 0.0,
+      "score": 0.0
+     }
+    ],
+    "unrestricted": [
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100000.0,
+      "id": "chatgpt",
+      "max_drawdown": 0.0,
+      "points": 1,
+      "profit": 0.0,
+      "rank": 3,
+      "refused_attempts": 0,
+      "return": 0.0,
+      "score": 0.0
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100600.98,
+      "id": "claude",
+      "max_drawdown": 0.0003,
+      "points": 3,
+      "profit": 600.98,
+      "rank": 1,
+      "refused_attempts": 0,
+      "return": 0.00601,
+      "score": 0.030049
+     },
+     {
+      "breaches": 0,
+      "eligible": true,
+      "equity": 100190.33,
+      "id": "gemini",
+      "max_drawdown": 2e-05,
+      "points": 2,
+      "profit": 190.33,
+      "rank": 2,
+      "refused_attempts": 0,
+      "return": 0.001903,
+      "score": 0.009516
+     }
+    ]
+   },
+   "overall": {
+    "chatgpt": 4,
+    "claude": 7,
+    "gemini": 7
+   }
+  }
+ ]
+}

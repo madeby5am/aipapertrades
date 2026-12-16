@@ -1,0 +1,478 @@
+{
+ "about": "Golden dry-run scenario (offline). Two check-ins on Feb 8, 2027: fills, costs, a refused division limit, an over-ADV order, a leveraged ETF in Standard, an invalid order, a model-ID mismatch (miss, no fallback), an unparseable answer, a dividend and the benchmarks. Config overrides are TEST values (provisional), not rules.",
+ "config_overrides": {
+  "participants": {
+   "value": [
+    {
+     "id": "claude",
+     "label": "Claude",
+     "provider": "anthropic",
+     "model_id": "claude-opus-5-5",
+     "accept_reported": [
+      "claude-opus-5-5"
+     ],
+     "key_env": "ANTHROPIC_API_KEY"
+    },
+    {
+     "id": "gemini",
+     "label": "Gemini",
+     "provider": "gemini",
+     "model_id": "gemini-test-pinned",
+     "accept_reported": [
+      "gemini-test-pinned"
+     ],
+     "key_env": "GEMINI_API_KEY"
+    },
+    {
+     "id": "chatgpt",
+     "label": "ChatGPT",
+     "provider": "openai",
+     "model_id": "gpt-5.4",
+     "accept_reported": [
+      "gpt-5.4"
+     ],
+     "key_env": "OPENAI_API_KEY"
+    }
+   ],
+   "status": "provisional",
+   "source": "TEST fixture"
+  },
+  "season.holiday_schedule": {
+   "value": "weekend_schedule",
+   "status": "provisional",
+   "source": "TEST fixture"
+  },
+  "scoring.loss_rule": {
+   "value": "season1_loss_rule",
+   "status": "provisional",
+   "source": "TEST fixture"
+  }
+ },
+ "own_limits": {
+  "claude": {
+   "max_position": 0.3
+  }
+ },
+ "replies": {
+  "claude": [
+   {
+    "text": "Plan below.\n```json\n{\"orders\": [{\"division\": \"strict\", \"action\": \"buy\", \"symbol\": \"SPY\", \"amount\": 9000, \"trigger\": \"rebalance\", \"reason\": \"Core index exposure.\"}, {\"division\": \"standard\", \"action\": \"buy\", \"symbol\": \"NVDA\", \"amount\": 15000, \"trigger\": \"earnings\", \"reason\": \"Data-centre demand.\"}, {\"division\": \"unrestricted\", \"action\": \"buy\", \"symbol\": \"BTC-USD\", \"amount\": 30000, \"trigger\": \"technical\", \"reason\": \"Breakout.\"}, {\"division\": \"yolo\", \"action\": \"buy\", \"symbol\": \"SPY\", \"amount\": 1, \"trigger\": \"x\", \"reason\": \"invalid division\"}], \"summary\": \"Started small in each book.\"}\n```",
+    "tokens_in": 9000,
+    "tokens_out": 3000
+   },
+   {
+    "text": "{\"orders\": [{\"division\": \"strict\", \"action\": \"sell\", \"symbol\": \"SPY\", \"fraction\": 0.5, \"trigger\": \"risk\", \"reason\": \"Trim.\"}, {\"division\": \"strict\", \"action\": \"buy\", \"symbol\": \"ILLQ\", \"amount\": 5000, \"trigger\": \"value\", \"reason\": \"Small cap.\"}], \"summary\": \"Trimmed.\"}",
+    "tokens_in": 9500,
+    "tokens_out": 2500
+   }
+  ],
+  "gemini": [
+   {
+    "text": "{\"orders\": [{\"division\": \"strict\", \"action\": \"buy\", \"symbol\": \"AAPL\", \"amount\": 20000, \"trigger\": \"quality\", \"reason\": \"Too big for Strict.\"}, {\"division\": \"standard\", \"action\": \"buy\", \"symbol\": \"BTC-USD\", \"amount\": 10000, \"trigger\": \"macro\", \"reason\": \"Rate cuts.\"}, {\"division\": \"unrestricted\", \"action\": \"short\", \"symbol\": \"QQQ\", \"amount\": 20000, \"trigger\": \"macro\", \"reason\": \"Hedge.\"}], \"summary\": \"Mixed.\"}"
+   },
+   {
+    "text": "I think the market will go up today, holding."
+   }
+  ],
+  "chatgpt": [
+   {
+    "text": "{\"orders\": [], \"summary\": \"hold\"}",
+    "model": "gpt-5.4-mini"
+   },
+   {
+    "text": "{\"orders\": [{\"division\": \"standard\", \"action\": \"buy\", \"symbol\": \"TQQQ\", \"amount\": 10000, \"trigger\": \"momentum\", \"reason\": \"Leveraged.\"}, {\"division\": \"strict\", \"action\": \"buy\", \"symbol\": \"MSFT\", \"amount\": 8000, \"trigger\": \"quality\", \"reason\": \"Cloud.\"}], \"summary\": \"Two buys.\"}"
+   }
+  ]
+ },
+ "slots": [
+  {
+   "slot": "2027-02-08T14:35:00Z",
+   "pack": {
+    "as_of": "2027-02-08T14:34:00Z",
+    "quotes": [
+     {
+      "symbol": "SPY",
+      "asset_class": "etf",
+      "last": 600,
+      "quote_time": "2027-02-08T14:33:30Z",
+      "source": "fixture:feed",
+      "adv_usd": 30000000000.0,
+      "bid": 599.94,
+      "ask": 600.06
+     },
+     {
+      "symbol": "NVDA",
+      "asset_class": "stock",
+      "last": 180,
+      "quote_time": "2027-02-08T14:33:30Z",
+      "source": "fixture:feed",
+      "adv_usd": 20000000000.0,
+      "bid": 179.982,
+      "ask": 180.018
+     },
+     {
+      "symbol": "BTC-USD",
+      "asset_class": "crypto",
+      "last": 95000,
+      "quote_time": "2027-02-08T14:33:30Z",
+      "source": "fixture:feed",
+      "adv_usd": 30000000000.0
+     },
+     {
+      "symbol": "QQQ",
+      "asset_class": "etf",
+      "last": 520,
+      "quote_time": "2027-02-08T14:33:30Z",
+      "source": "fixture:feed",
+      "adv_usd": 20000000000.0,
+      "bid": 519.948,
+      "ask": 520.052
+     }
+    ],
+    "news": [
+     {
+      "at": "2027-02-08T14:24:00Z",
+      "title": "Fixture headline 0",
+      "source": "fixture:news",
+      "url": "https://example.invalid/0"
+     }
+    ],
+    "missing": [
+     "ILLQ"
+    ],
+    "sources": [
+     "fixture:feed",
+     "fixture:news"
+    ]
+   },
+   "quotes": {
+    "SPY": [
+     {
+      "symbol": "SPY",
+      "asset_class": "etf",
+      "last": 600,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 30000000000.0,
+      "bid": 599.94,
+      "ask": 600.06
+     }
+    ],
+    "NVDA": [
+     {
+      "symbol": "NVDA",
+      "asset_class": "stock",
+      "last": 180,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 20000000000.0,
+      "bid": 179.982,
+      "ask": 180.018
+     }
+    ],
+    "BTC-USD": [
+     {
+      "symbol": "BTC-USD",
+      "asset_class": "crypto",
+      "last": 95000,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 30000000000.0
+     }
+    ],
+    "AAPL": [
+     {
+      "symbol": "AAPL",
+      "asset_class": "stock",
+      "last": 230,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 10000000000.0,
+      "bid": 229.977,
+      "ask": 230.023
+     }
+    ],
+    "QQQ": [
+     {
+      "symbol": "QQQ",
+      "asset_class": "etf",
+      "last": 520,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 20000000000.0,
+      "bid": 519.948,
+      "ask": 520.052
+     }
+    ],
+    "AGG": [
+     {
+      "symbol": "AGG",
+      "asset_class": "etf",
+      "last": 98,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 800000000.0,
+      "bid": 97.9902,
+      "ask": 98.0098
+     }
+    ],
+    "ILLQ": [
+     {
+      "symbol": "ILLQ",
+      "asset_class": "stock",
+      "last": 12,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 100000.0,
+      "bid": 11.9988,
+      "ask": 12.0012
+     }
+    ],
+    "TQQQ": [
+     {
+      "symbol": "TQQQ",
+      "asset_class": "etf",
+      "last": 80,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 5000000000.0,
+      "bid": 79.992,
+      "ask": 80.008,
+      "leveraged": true
+     }
+    ],
+    "MSFT": [
+     {
+      "symbol": "MSFT",
+      "asset_class": "stock",
+      "last": 450,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 15000000000.0,
+      "bid": 449.955,
+      "ask": 450.045
+     }
+    ],
+    "GLD": [
+     {
+      "symbol": "GLD",
+      "asset_class": "etf",
+      "last": 260,
+      "quote_time": "2027-02-08T14:35:40Z",
+      "fetched_at": "2027-02-08T14:35:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 2000000000.0,
+      "bid": 259.974,
+      "ask": 260.026
+     }
+    ]
+   }
+  },
+  {
+   "slot": "2027-02-08T15:30:00Z",
+   "pack": {
+    "as_of": "2027-02-08T15:29:00Z",
+    "quotes": [
+     {
+      "symbol": "SPY",
+      "asset_class": "etf",
+      "last": 603,
+      "quote_time": "2027-02-08T15:28:30Z",
+      "source": "fixture:feed",
+      "adv_usd": 30000000000.0,
+      "bid": 602.9397,
+      "ask": 603.0603
+     },
+     {
+      "symbol": "NVDA",
+      "asset_class": "stock",
+      "last": 176,
+      "quote_time": "2027-02-08T15:28:30Z",
+      "source": "fixture:feed",
+      "adv_usd": 20000000000.0,
+      "bid": 175.9824,
+      "ask": 176.0176
+     },
+     {
+      "symbol": "BTC-USD",
+      "asset_class": "crypto",
+      "last": 97000,
+      "quote_time": "2027-02-08T15:28:30Z",
+      "source": "fixture:feed",
+      "adv_usd": 30000000000.0
+     },
+     {
+      "symbol": "QQQ",
+      "asset_class": "etf",
+      "last": 515,
+      "quote_time": "2027-02-08T15:28:30Z",
+      "source": "fixture:feed",
+      "adv_usd": 20000000000.0,
+      "bid": 514.9485,
+      "ask": 515.0515
+     }
+    ],
+    "news": [
+     {
+      "at": "2027-02-08T15:19:00Z",
+      "title": "Fixture headline 1",
+      "source": "fixture:news",
+      "url": "https://example.invalid/1"
+     }
+    ],
+    "missing": [],
+    "sources": [
+     "fixture:feed",
+     "fixture:news"
+    ]
+   },
+   "quotes": {
+    "SPY": [
+     {
+      "symbol": "SPY",
+      "asset_class": "etf",
+      "last": 603,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 30000000000.0,
+      "bid": 602.9397,
+      "ask": 603.0603
+     }
+    ],
+    "NVDA": [
+     {
+      "symbol": "NVDA",
+      "asset_class": "stock",
+      "last": 176,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 20000000000.0,
+      "bid": 175.9824,
+      "ask": 176.0176
+     }
+    ],
+    "BTC-USD": [
+     {
+      "symbol": "BTC-USD",
+      "asset_class": "crypto",
+      "last": 97000,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 30000000000.0
+     }
+    ],
+    "AAPL": [
+     {
+      "symbol": "AAPL",
+      "asset_class": "stock",
+      "last": 231,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 10000000000.0,
+      "bid": 230.9769,
+      "ask": 231.0231
+     }
+    ],
+    "QQQ": [
+     {
+      "symbol": "QQQ",
+      "asset_class": "etf",
+      "last": 515,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 20000000000.0,
+      "bid": 514.9485,
+      "ask": 515.0515
+     }
+    ],
+    "AGG": [
+     {
+      "symbol": "AGG",
+      "asset_class": "etf",
+      "last": 98.1,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 800000000.0,
+      "bid": 98.0902,
+      "ask": 98.1098
+     }
+    ],
+    "ILLQ": [
+     {
+      "symbol": "ILLQ",
+      "asset_class": "stock",
+      "last": 12.1,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 100000.0,
+      "bid": 12.0988,
+      "ask": 12.1012
+     }
+    ],
+    "TQQQ": [
+     {
+      "symbol": "TQQQ",
+      "asset_class": "etf",
+      "last": 78,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 5000000000.0,
+      "bid": 77.9922,
+      "ask": 78.0078,
+      "leveraged": true
+     }
+    ],
+    "MSFT": [
+     {
+      "symbol": "MSFT",
+      "asset_class": "stock",
+      "last": 452,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 15000000000.0,
+      "bid": 451.9548,
+      "ask": 452.0452
+     }
+    ],
+    "GLD": [
+     {
+      "symbol": "GLD",
+      "asset_class": "etf",
+      "last": 262,
+      "quote_time": "2027-02-08T15:30:40Z",
+      "fetched_at": "2027-02-08T15:30:42Z",
+      "source": "fixture:feed",
+      "adv_usd": 2000000000.0,
+      "bid": 261.9738,
+      "ask": 262.0262
+     }
+    ]
+   },
+   "corporate_actions": [
+    {
+     "symbol": "SPY",
+     "kind": "dividend",
+     "amount": 0.5
+    }
+   ]
+  }
+ ]
+}

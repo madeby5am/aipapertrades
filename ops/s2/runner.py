@@ -1,0 +1,239 @@
+"""One Season 2 check-in, end to end, for every participant through the same path:
+
+  shared data pack -> the same prompt (own name and books only) -> each AI's pinned model -> parse -> SEAL every decision
+  (AIs and benchmarks) and publish the seal hashes -> only then fetch ONE set of post-decision quotes -> fill every sealed
+  order at those same quotes -> mark to market -> standings -> audit.
+
+Modes: 'dry_run' (fake transport and fixture feeds; output labelled with every rule that is not final) and 'live', which
+refuses unless the rules are frozen and decided, keys exist, and live feeds are wired (they are not yet: see README).
+apply_run() is the deterministic part; replay.py calls the very same function on recorded inputs.
+"""
+import copy
+import random
+from datetime import timedelta
+
+from . import book as B
+from . import datapack, decision, fills, participants, prompt, scoring
+from . import observe
+from .canon import iso, sha, utc
+
+BENCH_INDEX, BENCH_6040, BENCH_RANDOM = 'bench:index', 'bench:sixty_forty', 'bench:random'
+BENCH_DIVISION = {'label': 'Benchmark', 'max_position': 1.0, 'max_leverage': 1.0, 'allow': ['stock', 'etf', 'crypto'],
+                  'deny_leveraged_etf': False, 'allow_short': False}
+
+
+class LiveNotReady(Exception):
+    pass
+
+
+def new_state(cfg, own_limits=None):
+    start = cfg.get('book.start_cash')
+    divs = sorted(cfg.get('divisions'))
+    st = {'books': {}, 'own_limits': own_limits or {}, 'runs': [], 'last_financing_day': None}
+    for p in cfg.participants():
+        st['books'][p['id']] = {d: B.new_book(start) for d in divs}
+    st['books'][BENCH_INDEX] = {'benchmark': B.new_book(start)}
+    st['books'][BENCH_6040] = {'benchmark': B.new_book(start)}
+    st['books'][BENCH_RANDOM] = {d: B.new_book(start) for d in divs}
+    return st
+
+
+def fill_rules(cfg):
+    R = fills.rules(cfg)
+    R['divisions'] = {**R['divisions'], 'benchmark': BENCH_DIVISION}
+    return R
+
+
+def books_view(books):
+    out = {}
+    for d, b in sorted(books.items()):
+        out[d] = {'cash': b['cash'], 'start': b['start'], 'equity': b['equity_history'][-1]['equity'] if b['equity_history'] else b['start'],
+                  'positions': {s: {'qty': p['qty'], 'avg': round(p['avg'], 6), 'mark': p.get('mark')} for s, p in sorted(b['positions'].items())}}
+    return out
+
+
+# ---------------- benchmark decisions (deterministic, sealed like the AIs') ----------------
+
+def benchmark_orders(cfg, state, run_id):
+    bm = cfg.get('benchmarks')
+    out = {}
+    for pid, key in ((BENCH_INDEX, 'index'), (BENCH_6040, 'sixty_forty')):
+        b = state['books'][pid]['benchmark']
+        if not b['positions'] and not b.get('initialized'):
+            out[pid] = [{'division': 'benchmark', 'action': 'buy', 'symbol': s, 'amount': round(w * b['start'] * 0.995, 2),
+                         'trigger': 'benchmark', 'reason': f'{key} buy and hold'} for s, w in sorted(bm[key]['weights'].items())]
+        else:
+            out[pid] = []
+    r = bm['random']
+    orders = []
+    for div in sorted(cfg.get('divisions')):
+        rng = random.Random(int(sha(f'{r["seed"]}|{run_id}|{div}')[:16], 16))
+        b = state['books'][BENCH_RANDOM][div]
+        if rng.random() < r['trade_probability']:
+            s = rng.choice(sorted(r['universe']))
+            eq = b['equity_history'][-1]['equity'] if b['equity_history'] else b['start']
+            if s in b['positions'] and b['positions'][s]['qty'] > 0:
+                orders.append({'division': div, 'action': 'sell', 'symbol': s, 'fraction': 1.0, 'trigger': 'random', 'reason': 'random trader'})
+            else:
+                orders.append({'division': div, 'action': 'buy', 'symbol': s, 'amount': round(eq * r['max_position'] * 0.9, 2),
+                               'trigger': 'random', 'reason': 'random trader'})
+    out[BENCH_RANDOM] = orders
+    return out
+
+
+# ---------------- the deterministic part: shared by the runner and by replay ----------------
+
+def apply_run(cfg, state, slot, sealed, quotes, corporate_actions=()):
+    """sealed: [(decision, seal_hash)]; quotes: {symbol: quote}. Returns (state, events, standings)."""
+    st = copy.deepcopy(state)
+    R = fill_rules(cfg)
+    slot = utc(slot)
+    events = []
+    # financing once per UTC day, for the days since the last accrual
+    day = slot.date()
+    if st['last_financing_day'] and day.isoformat() > st['last_financing_day']:
+        from datetime import date
+        days = (day - date.fromisoformat(st['last_financing_day'])).days
+        rates = {'margin': cfg.get('financing.margin_rate_apr'), 'borrow': cfg.get('financing.borrow_fee_apr'), 'cash': cfg.get('financing.cash_rate_apr')}
+        for pid in sorted(st['books']):
+            for div in sorted(st['books'][pid]):
+                st['books'][pid][div], f = B.accrue_financing(st['books'][pid][div], days, rates)
+                if f['net']:
+                    events.append({'kind': 'financing', 'participant': pid, 'division': div, **f})
+    st['last_financing_day'] = day.isoformat()
+    for ca in corporate_actions:
+        for pid in sorted(st['books']):
+            for div in sorted(st['books'][pid]):
+                st['books'][pid][div], r = B.corporate_action(st['books'][pid][div], ca['symbol'], ca['kind'], ca['amount'])
+                if r:
+                    events.append({'kind': 'corporate_action', 'participant': pid, 'division': div, **r})
+    for dec, seal_hash in sorted(sealed, key=lambda x: x[0]['participant']):
+        sealed_at = decision.verify(dec, seal_hash)      # raises SealError on any change after sealing
+        pid = dec['participant']
+        own = st['own_limits'].get(pid)
+        for i, o in enumerate(dec['orders']):
+            bk = st['books'][pid][o['division']]
+            q = quotes.get(o['symbol'])
+            fill_at = q['fetched_at'] if q else slot
+            marks = {s: quotes[s]['mid'] for s in quotes if quotes[s].get('mid') is not None}
+            nb, res = fills.execute(bk, o, q, sealed_at, fill_at, R, own, marks)
+            st['books'][pid][o['division']] = nb
+            if pid in (BENCH_INDEX, BENCH_6040) and res['status'] == 'filled':
+                st['books'][pid]['benchmark']['initialized'] = True
+            events.append({'kind': 'fill' if res['status'] == 'filled' else 'refusal', 'participant': pid, 'order_index': i,
+                           'seal': seal_hash, 'order': o, **res})
+    marks = {s: q['mid'] for s, q in quotes.items() if q.get('mid') is not None}
+    for pid in sorted(st['books']):
+        for div in sorted(st['books'][pid]):
+            b = B.set_marks(st['books'][pid][div], marks, slot)
+            stale = sorted(s for s in b['positions'] if s not in marks)
+            b['equity_history'].append({'at': iso(slot), 'equity': B.value(b), **({'stale_marks': stale} if stale else {})})
+            st['books'][pid][div] = b
+    ids = [p['id'] for p in cfg.participants()]
+    stand = scoring.standings(cfg, {i: st['books'][i] for i in ids},
+                              {'index': st['books'][BENCH_INDEX], 'sixty_forty': st['books'][BENCH_6040], 'random': st['books'][BENCH_RANDOM]})
+    return st, events, stand
+
+
+def with_mid(q):
+    q = dict(q)
+    if q.get('bid') and q.get('ask') and q['bid'] > 0 and q['ask'] >= q['bid']:
+        q['mid'] = (q['bid'] + q['ask']) / 2
+    else:
+        q['mid'] = q.get('last')
+    return q
+
+
+# ---------------- one check-in ----------------
+
+def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack, clock, keys=None, run_id=None, corporate_actions=()):
+    if mode not in ('dry_run', 'live'):
+        raise ValueError('mode must be dry_run or live')
+    if mode == 'live':
+        cfg.assert_final()                                    # fail closed: no live run on proposals
+        if transport is participants.urllib_transport and getattr(quote_source, 'fixture', False):
+            raise LiveNotReady('live mode with fixture quotes')
+    slot = utc(slot)
+    run_id = run_id or f's2-{iso(slot)}'
+    label = cfg.label()
+    audit.append('run_start', clock(), {'run_id': run_id, 'slot': iso(slot), 'mode': mode, 'label': label,
+                                       'own_limits': state['own_limits'], 'provisional_output': not label['final']})
+    audit.append('config', clock(), {'run_id': run_id, 'sha': cfg.sha, 'raw': cfg.raw})
+    datapack.validate(pack, slot, cfg.get('inputs.max_pack_age_s'))
+    psha = datapack.pack_sha(pack)
+    audit.append('datapack', clock(), {'run_id': run_id, 'sha': psha, 'pack': pack})
+
+    budget = observe.budget_status(cfg, audit.records, slot)
+    audit.append('budget', clock(), {'run_id': run_id, **budget})
+    skip_all = budget['action'] in ('stop', 'cut_this_slot')   # equal for every AI, never one AI alone
+    cc = participants.call_cfg(cfg)
+    sealed = []
+    for p in cfg.participants():
+        pid = p['id']
+        system, user, meta = prompt.render(cfg, pack, iso(slot), p['label'], books_view(state['books'][pid]), state['own_limits'].get(pid))
+        audit.append('prompt', clock(), {'run_id': run_id, 'participant': pid, 'model_id': p.get('model_id'), 'system': system,
+                                         'user': user, **meta, 'pack_sha': psha,
+                                         'tools_offered': [], 'search_mode': cfg.get('inputs.search_mode')})
+        orders, summary, reply_text, status = [], '', '', 'answered'
+        if skip_all:
+            status = 'skipped_budget'
+            audit.append('miss', clock(), {'run_id': run_id, 'participant': pid, 'reason': 'budget_' + budget['action']})
+        else:
+            try:
+                r = participants.ask(p, system, user, transport, cc, keys=keys)
+                reply_text = r['text']
+                audit.append('model_call', clock(), {'run_id': run_id, 'participant': pid, 'ok': True, 'model_requested': p['model_id'],
+                                                     'model_reported': r['reported_model'], 'tokens_in': r['tokens_in'], 'tokens_out': r['tokens_out'],
+                                                     'cost_usd': r['cost_usd'], 'attempts': r['attempts'], 'latency_s': r['latency_s'],
+                                                     'reply': reply_text})
+                parsed = decision.parse(reply_text, cfg)
+                if parsed is None:
+                    status = 'unparseable'
+                    audit.append('miss', clock(), {'run_id': run_id, 'participant': pid, 'reason': 'unparseable'})
+                else:
+                    orders, rejected, summary = parsed
+                    for rj in rejected:
+                        audit.append('refusal', clock(), {'run_id': run_id, 'participant': pid, 'reason': 'invalid_order', 'counted': True, **rj})
+            except participants.ModelMiss as m:
+                status = m.reason
+                audit.append('model_call', clock(), {'run_id': run_id, 'participant': pid, 'ok': False, 'model_requested': p.get('model_id'),
+                                                     'model_reported': m.reported_model, 'reason': m.reason, 'detail': m.detail[:300]})
+                audit.append('miss', clock(), {'run_id': run_id, 'participant': pid, 'reason': m.reason, 'detail': m.detail[:300]})
+        dec, h = decision.seal(run_id, pid, p.get('model_id'), meta, psha, reply_text, orders, summary, clock())
+        dec_status = {'status': status}
+        audit.append('decision_sealed', clock(), {'run_id': run_id, 'decision': dec, 'seal': h, **dec_status})
+        sealed.append((dec, h))
+    for pid, orders in sorted(benchmark_orders(cfg, state, run_id).items()):
+        dec, h = decision.seal(run_id, pid, None, {}, psha, '', orders, 'benchmark', clock())
+        audit.append('decision_sealed', clock(), {'run_id': run_id, 'decision': dec, 'seal': h, 'status': 'benchmark'})
+        sealed.append((dec, h))
+    seals_at = clock()
+    audit.append('seals_published', seals_at, {'run_id': run_id, 'seals': {d['participant']: h for d, h in sealed}})
+
+    # ---- only now: one post-decision quote per symbol, the same for everyone ----
+    not_before = max(utc(d['sealed_at']) for d, _ in sealed) + timedelta(seconds=cfg.get('fills.min_delay_s'))
+    syms = sorted({o['symbol'] for d, _ in sealed for o in d['orders']} |
+                  {s for bks in state['books'].values() for b in bks.values() for s in b['positions']})
+    quotes = {}
+    for s in syms:
+        q = quote_source.get(s, not_before)
+        if q is None:
+            audit.append('miss', clock(), {'run_id': run_id, 'participant': None, 'reason': 'no_quote', 'symbol': s})
+            continue
+        q = with_mid(q)
+        if utc(q['fetched_at']) < utc(seals_at):
+            raise decision.SealError(f'quote for {s} fetched before the seals were published')
+        q['quote_id'] = fills.quote_id(q)
+        quotes[s] = q
+        audit.append('quote', clock(), {'run_id': run_id, 'quote': q})
+    for ca in corporate_actions:
+        audit.append('corporate_action', clock(), {'run_id': run_id, **ca})
+    new, events, stand = apply_run(cfg, state, slot, sealed, quotes, corporate_actions)
+    for e in events:
+        kind = e['kind']
+        audit.append(kind if kind in ('fill', 'refusal', 'financing', 'corporate_action') else 'note', clock(),
+                     {'run_id': run_id, **{k: v for k, v in e.items() if k != 'kind'}})
+    audit.append('standings', clock(), {'run_id': run_id, 'standings': stand, 'sha': sha(stand), 'label': label})
+    new['runs'].append({'run_id': run_id, 'slot': iso(slot), 'standings_sha': sha(stand)})
+    audit.append('run_end', clock(), {'run_id': run_id, 'state_sha': sha(new)})
+    return new, stand

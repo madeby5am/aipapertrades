@@ -1,0 +1,90 @@
+# Season 2 race runner: technical foundation (Dec 16, 2026, NOT launched)
+
+Built from `ops/SEASON2.md` and `ops/review/SEASON2_DECISIONS.md`. Separate from Season 1: nothing in `ops/rivals.py`,
+its workflows or `ops/src/` is imported or changed. Standard library only (Python 3.11+, `zoneinfo`). No network in tests
+or dry runs; no workflow or schedule was created. Launch checklist: `ops/S2_LAUNCH_READINESS.md`.
+
+## Run it (offline)
+
+```bash
+cd ops && python3 -m unittest discover -s s2/tests -t .
+```
+
+```bash
+python3 ops/s2/cli.py dry-run --out /tmp/s2-dry
+```
+
+```bash
+python3 ops/s2/cli.py replay --audit /tmp/s2-dry/audit.jsonl
+```
+
+```bash
+python3 ops/s2/cli.py readiness
+```
+
+Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-season cost from the config) and `live`
+(refuses; exit 2).
+
+## How one check-in works (`runner.run_checkin`)
+
+1. **Rules.** `config/season2.json` holds every rule with a status: `decided` (owner), `agreed` (three AIs; owner or freeze
+   pending), `provisional` (a build default, not agreed), `open` (no value). `live` mode calls `assert_final()` first and
+   refuses unless every entry is `decided` and `frozen` is true. An `open` value raises `Undecided` wherever code needs it
+   (the holiday schedule, the loss rule): nothing falls back to a silent default. Every run records the config hash and
+   the list of rules that are not final; dry-run output is labelled provisional.
+2. **Shared data pack** (`datapack.py`, T3): one timestamped pack per slot; refused if any item is stamped after the pack
+   or the pack is too old. Its SHA-256 goes into every AI's sealed decision.
+3. **Same prompt** (`prompt.py`, D2): the frozen system text plus a user message whose only per-AI parts are the AI's name
+   and its own books. A test checks that the template hash is identical across AIs.
+4. **One calling path** (`participants.py`, T1): explicit pinned model IDs from the config; the request names only the
+   pinned model; the reply's reported model must equal it (or an ID listed in `accept_reported`), otherwise it is a
+   `model_mismatch` miss, never a trade. Retries use the same model only. No provider web search (inputs are the shared
+   pack), no Anthropic server-side `fallbacks`, no OpenRouter `models` list. Refusals, truncations, timeouts, missing keys
+   and unpinned models are misses with a reason, counted in uptime.
+5. **Seal** (`decision.py`, T2): each answer is parsed (bad orders are rejected and recorded), then sealed: orders, model,
+   prompt hash, pack hash, reply hash and time, hashed with SHA-256. Benchmarks are sealed the same way. All seals are
+   recorded and listed in a `seals_published` record **before any post-decision quote is fetched**.
+6. **One post-decision quote per symbol** (R2): first quote stamped after the latest seal + the minimum delay, no older
+   than 60 s at the fill; the same quote fills every AI's order in that symbol. Each quote keeps its source, quote time,
+   fetch time and a `quote_id` hash.
+7. **Fills** (`fills.py`, pure function): buys at the ask and sales at the bid, else the published house estimate (R1);
+   options only at bid/ask; commissions by asset class; delayed feeds; liquidity (1% of ADV, options OI >= 500, nonzero bid,
+   spread <= 10% of mid, contracts cap) (R3); division limits and each AI's own written limits are checked **after** the
+   trade on a copy, and a breaking order is refused and counted (R5). Data misses (no quote) are never counted against an AI.
+8. **Books** (`book.py`): marks, financing (margin interest, borrow fee, cash interest), dividends and splits; a missing
+   mark keeps the last one and is flagged `stale_marks`.
+9. **Standings** (`scoring.py`): Return / max(worst drop, floor) with floors 5/10/20%, competition ranks, equal rank points
+   across divisions, ineligibility for a breach in Strict/Standard, "Biggest profit" in Unrestricted, and the index,
+   60/40 and random-trader benchmarks after the same costs (R7). The loss rule is an open decision (see below).
+10. **Audit** (`audit.py`): every step above is an append-only, hash-chained JSON line (prompts in full, model requested
+    and reported, tokens, cost, attempts, latency, the reply, misses, refusals, quotes, fills, standings). Changing,
+    removing or reordering a line breaks the chain.
+
+## Replay and corrections (`replay.py`, T4, T6)
+
+`replay()` rebuilds every run from the audit record alone with the same `apply_run()` the runner used, checks every seal,
+checks that every quote came after the seals were published, and compares each run's standings hash. A correction is a
+new record (ticket, target quote, new values, reason, reviewer, sign-off); only signed-off corrections are applied, and
+replay lists the standings they change. A sealed decision (an AI's words and orders) can never be corrected.
+
+## Budget and uptime (`observe.py`)
+
+Read only from the audit record, no API call: spend per AI (the provider's reported cost, else tokens x the configured
+price; unknown stays unknown, never zero), the US$600 cap, an alert at the configured fraction, a projection over the
+remaining schedule and, if it would go over, slots skipped for **all** AIs at once. Uptime: slots, answers, misses by
+reason, longest run of misses, data misses by symbol, refusals by reason.
+
+## Tests (`tests/`)
+
+`test_units.py` (config, schedule incl. DST and holidays, pinned models and retries, provider refusals, prompt and pack
+equivalence, parsing and seals, fills, costs, liquidity, options, shorts, financing, corporate actions, scoring, audit
+chain) and `test_e2e.py` (the golden scenario `fixtures/scenario_basic.json` against `fixtures/golden_basic.json`,
+seal-before-quote order, one quote for everyone, no fallback, replay, tampering, corrections, missing quotes, all models
+down, stale marks, stale pack, live refusal, the budget cap and projection, and the CLI). Change the golden file only on
+purpose: `S2_UPDATE_GOLDEN=1` and say why in the commit.
+
+## Not built yet (see the checklist)
+
+Live quote feed with bid/ask, volume and option open interest; the live data/news pack builder; the Season 2 workflow
+(deliberately not created); publishing seals and audit files and anchoring them (OpenTimestamps); event check-ins (R4);
+the betting track (Sports, Predictions, closing-line value); the site's Season 2 pages; R6 behaviour stats.

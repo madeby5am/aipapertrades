@@ -1,0 +1,149 @@
+"""The fill engine: costs (R1), post-decision quotes (R2), liquidity (R3), refuse-and-count risk checks (R5, division limits).
+execute() is a pure function of (book, sealed order, quote, times, rules): replay runs the exact same code on the recorded inputs.
+Every refusal says why; refusals for breaking a division's or the AI's own limits are counted on the book."""
+import copy
+from datetime import timedelta
+
+from .canon import iso, money, qty, sha, utc
+
+OPENING = ('buy', 'short')
+
+
+def quote_id(q):
+    return sha({k: q.get(k) for k in sorted(q) if k != 'quote_id'})
+
+
+def rules(cfg):
+    return {'max_age': cfg.get('fills.max_quote_age_s'), 'min_delay': cfg.get('fills.min_delay_s'),
+            'house': cfg.get('fills.house_cost_rate'), 'large_etfs': set(cfg.get('fills.large_us_etfs')),
+            'major_crypto': set(cfg.get('fills.major_crypto')), 'commission': cfg.get('fills.commission'),
+            'delayed': cfg.get('fills.delayed_feed'), 'adv_frac': cfg.get('liquidity.max_adv_fraction'),
+            'on_missing_adv': cfg.get('liquidity.on_missing_adv'), 'opt_oi': cfg.get('liquidity.option_min_open_interest'),
+            'opt_spread': cfg.get('liquidity.option_max_spread_of_mid'), 'opt_frac': cfg.get('liquidity.option_max_contracts_fraction'),
+            'divisions': cfg.get('divisions')}
+
+
+def _refuse(book, reason, counted=False, **extra):
+    b = copy.deepcopy(book)
+    if counted:
+        b['refused_attempts'] += 1
+        b['refused_by_reason'][reason] = b['refused_by_reason'].get(reason, 0) + 1
+    return b, {'status': 'refused', 'reason': reason, 'counted': counted, **extra}
+
+
+def house_rate(R, q):
+    c, s = q['asset_class'], q['symbol']
+    if c == 'etf' and s in R['large_etfs']:
+        return R['house']['etf_large_us']
+    if c == 'crypto' and s in R['major_crypto']:
+        return R['house']['crypto_major']
+    return R['house'].get(c)
+
+
+def execute(book, order, quote, sealed_at, fill_at, R, own_limits=None, marks=None):
+    sealed_at, fill_at = utc(sealed_at), utc(fill_at)
+    marks = dict(marks or {})
+    act, sym, div = order['action'], order['symbol'], order['division']
+    D = R['divisions'][div]
+    if quote is None:
+        return _refuse(book, 'no_quote')                        # a data miss: never the AI's fault, never counted against it
+    qt = utc(quote['quote_time'])
+    if qt <= sealed_at + timedelta(seconds=R['min_delay']):
+        return _refuse(book, 'quote_not_after_decision', quote_time=iso(qt))
+    if fill_at < qt or (fill_at - qt).total_seconds() > R['max_age']:
+        return _refuse(book, 'stale_quote', quote_time=iso(qt))
+    cls, mult = quote['asset_class'], quote.get('multiplier', 1)
+    if quote.get('delayed') and act in OPENING and not R['delayed']['allow_new']:
+        return _refuse(book, 'delayed_feed_no_new_positions', counted=True)
+    # ---- division rules (opening orders; closing an existing position is always allowed) ----
+    if act in OPENING:
+        if cls not in D['allow']:
+            return _refuse(book, 'division_asset_class', counted=True)
+        if D.get('deny_leveraged_etf') and quote.get('leveraged'):
+            return _refuse(book, 'division_leveraged_etf', counted=True)
+        if act == 'short' and (not D.get('allow_short') or cls == 'option'):
+            return _refuse(book, 'division_no_short', counted=True)
+        if sym in set((own_limits or {}).get('deny_symbols', [])):
+            return _refuse(book, 'own_limit_symbol', counted=True)
+    pos = book['positions'].get(sym)
+    if act == 'buy' and pos and pos['qty'] < 0 or act == 'short' and pos and pos['qty'] > 0:
+        return _refuse(book, 'opposite_position_open', counted=True)
+    if act == 'sell' and not (pos and pos['qty'] > 0) or act == 'cover' and not (pos and pos['qty'] < 0):
+        return _refuse(book, 'no_position_to_close', counted=True)
+    # ---- price: bid/ask, else the published house estimate (R1); options only at bid/ask ----
+    bid, ask, last = quote.get('bid'), quote.get('ask'), quote.get('last')
+    has_ba = bool(bid and ask and bid > 0 and ask >= bid)
+    buying = act in ('buy', 'cover')
+    if has_ba:
+        px, basis, mid = (ask if buying else bid), 'bid_ask', (bid + ask) / 2
+    else:
+        rate = house_rate(R, quote)
+        if rate is None or not last:
+            return _refuse(book, 'no_price_basis')
+        mid, basis = last, 'house_estimate'
+        px = last * (1 + rate) if buying else last * (1 - rate)
+    if quote.get('delayed'):
+        px *= (1 + R['delayed']['extra_cost_rate']) if buying else (1 - R['delayed']['extra_cost_rate'])
+    # ---- quantity ----
+    if act in OPENING:
+        n = order['amount'] / (px * mult)
+    else:
+        n = abs(pos['qty']) * order['fraction']
+    n = float(int(n)) if cls == 'option' else qty(n)
+    if n <= 0:
+        return _refuse(book, 'too_small')
+    notional = n * px * mult
+    # ---- liquidity (R3) ----
+    if cls == 'option':
+        oi, vol = quote.get('open_interest'), quote.get('volume')
+        if oi is None or oi < R['opt_oi']:
+            return _refuse(book, 'liquidity_open_interest', counted=act in OPENING)
+        if not bid or bid <= 0:
+            return _refuse(book, 'liquidity_zero_bid', counted=act in OPENING)
+        if (ask - bid) > R['opt_spread'] * mid:
+            return _refuse(book, 'liquidity_wide_spread', counted=act in OPENING)
+        if n > R['opt_frac'] * min(x for x in (oi, vol) if x is not None):
+            return _refuse(book, 'liquidity_contracts_cap', counted=act in OPENING)
+    else:
+        adv = quote.get('adv_usd')
+        if adv is None:
+            if R['on_missing_adv'] == 'refuse':
+                return _refuse(book, 'liquidity_unknown')
+        elif notional > R['adv_frac'] * adv:
+            return _refuse(book, 'liquidity_over_adv', counted=True)
+    com = R['commission'].get('option_per_contract', 0) * n if cls == 'option' else R['commission'].get(cls, 0) * notional
+    # ---- apply on a copy, then the post-trade risk check for opening orders ----
+    b = copy.deepcopy(book)
+    p = b['positions'].get(sym) or {'qty': 0.0, 'avg': 0.0, 'asset_class': cls, 'multiplier': mult}
+    sign = 1 if act in ('buy', 'cover') else -1
+    if act in OPENING:
+        new = abs(p['qty']) + n
+        p['avg'] = (abs(p['qty']) * p['avg'] + n * px) / new
+    p['qty'] = qty(p['qty'] + sign * n)
+    p['mark'], p['mark_at'] = mid, iso(qt)
+    b['cash'] = money(b['cash'] - sign * notional - com)
+    if abs(p['qty']) < 1e-9:
+        b['positions'].pop(sym, None)
+    else:
+        b['positions'][sym] = p
+    marks[sym] = mid
+    if act in OPENING:
+        from .book import exposure, position_value, value
+        eq = value(b, marks)
+        if eq <= 0:
+            return _refuse(book, 'division_equity', counted=True)
+        share, lev = position_value(b, sym, marks) / eq, exposure(b, marks) / eq
+        own = own_limits or {}
+        if share > D['max_position'] + 1e-9:
+            return _refuse(book, 'division_max_position', counted=True, share=round(share, 4))
+        if lev > D['max_leverage'] + 1e-9 or (D['max_leverage'] <= 1.0 and b['cash'] < -0.005):
+            return _refuse(book, 'division_max_leverage', counted=True, leverage=round(lev, 4))
+        if own.get('max_position') is not None and share > own['max_position'] + 1e-9:
+            return _refuse(book, 'own_limit_max_position', counted=True, share=round(share, 4))
+        if own.get('max_leverage') is not None and lev > own['max_leverage'] + 1e-9:
+            return _refuse(book, 'own_limit_max_leverage', counted=True, leverage=round(lev, 4))
+    spread_cost = abs(px - mid) * n * mult
+    return b, {'status': 'filled', 'division': div, 'symbol': sym, 'action': act, 'qty': n, 'price': round(px, 8), 'mid': round(mid, 8),
+               'price_basis': basis, 'notional': money(notional), 'spread_cost': money(spread_cost), 'commission': money(com),
+               'cost': money(spread_cost + com), 'quote_id': quote_id(quote), 'quote_time': iso(qt), 'quote_source': quote.get('source'),
+               'sealed_at': iso(sealed_at), 'fill_at': iso(fill_at), 'trigger': order.get('trigger'), 'reason': order.get('reason')}
