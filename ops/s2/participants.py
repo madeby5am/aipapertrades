@@ -29,6 +29,12 @@ class ModelMiss(Exception):
 RETRYABLE = {429, 500, 502, 503, 504, 529, 'timeout'}
 
 
+def _finite(v):
+    """A provider-reported count or cost we can record: a finite, non-negative number; anything else becomes None (unknown)."""
+    import math
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 else None
+
+
 def urllib_transport(url, headers, body, timeout):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={**headers, 'Content-Type': 'application/json'})
     try:
@@ -175,6 +181,9 @@ def ask(p, system, user, transport, cc, keys=None, clock=time.monotonic):
             raise
         except Exception as e:   # malformed reply (error body with HTTP 200, missing fields): a miss with a reason
             raise ModelMiss('bad_reply', f'{type(e).__name__}: {str(e)[:200]}') from None
+        r['tokens_in'], r['tokens_out'], r['cost_usd'] = _finite(r.get('tokens_in')), _finite(r.get('tokens_out')), _finite(r.get('cost_usd'))
+        if r['reported_model'] is not None and not isinstance(r['reported_model'], str):
+            raise ModelMiss('bad_reply', 'reported model is not a string')
         if not reported_ok(p, r['reported_model']):
             raise ModelMiss('model_mismatch', f'asked {p["model_id"]}, answered by {r["reported_model"]}', r['reported_model'])
         r.update(attempts=attempts, latency_s=round(clock() - t0, 3))

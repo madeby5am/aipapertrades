@@ -9,6 +9,33 @@ from .canon import iso, money, qty, sha, utc
 OPENING = ('buy', 'short')
 
 
+PRICE_FIELDS = ('last', 'bid', 'ask')
+COUNT_FIELDS = ('adv_usd', 'open_interest', 'volume', 'multiplier')
+
+
+def quote_problem(q, symbol):
+    """Why a feed quote cannot be used (None if it can). A bad quote is a data miss: it never reaches the fill engine,
+    the audit record or a mark, so a NaN or a text price from a feed cannot crash a check-in or move a book."""
+    import math
+    if not isinstance(q, dict) or q.get('symbol') != symbol:
+        return 'wrong_symbol'
+    if not isinstance(q.get('asset_class'), str) or not isinstance(q.get('source'), str) or not q['source']:
+        return 'no_class_or_source'
+    for k in PRICE_FIELDS + COUNT_FIELDS:
+        v = q.get(k)
+        if v is None:
+            continue
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+            return f'bad_{k}'
+    if not any(q.get(k) for k in PRICE_FIELDS):
+        return 'no_price'
+    try:
+        utc(q['quote_time']), utc(q['fetched_at'])
+    except (KeyError, TypeError, ValueError):
+        return 'bad_times'
+    return None
+
+
 def quote_id(q):
     return sha({k: q.get(k) for k in sorted(q) if k != 'quote_id'})
 

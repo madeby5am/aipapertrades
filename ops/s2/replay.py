@@ -52,7 +52,13 @@ def _replay_runs(records, applied):
         start = recs[0]['data']
         stand_rec = next((r for r in recs if r['type'] == 'standings'), None)
         if stand_rec is None:
-            # the runner stopped before standings (crash, timeout): it changed no books, so replay skips it and says so
+            # the runner stopped before standings (crash, timeout): it changed no books, so replay skips it and says so.
+            # The runner writes fill, financing and run_end records only after a run is complete and right before its
+            # standings, so a run that has them but no standings was cut afterwards: that is never accepted.
+            done = [r['type'] for r in recs if r['type'] in ('fill', 'financing', 'run_end')
+                    or (r['type'] == 'refusal' and 'seal' in r['data'])]
+            if done:
+                raise ReplayError(f'{rid}: has {sorted(set(done))} records but no standings')
             out['incomplete'].append({'run_id': rid, 'seq': recs[0]['seq']})
             continue
         cfg = Config(next(r for r in recs if r['type'] == 'config')['data']['raw'])

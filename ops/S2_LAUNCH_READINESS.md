@@ -14,7 +14,9 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [x] Hash-chained audit record of prompts, model IDs, tokens, costs, misses, refusals, quotes, fills, standings, corrections
 - [x] Deterministic replay and the correction protocol (sign-off required) (T4 replay part, T6 mechanics)
 - [x] Budget and uptime report from the record, US$600 cap, equal cuts for all AIs (no spending)
-- [x] 54 tests incl. a golden scenario, failure and missing-data cases and an end-to-end CLI dry run
+- [x] 75 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
+      for every review finding (Dec 17)
+- [x] Live mode checks every readiness gate inside the runner itself, not only in the CLI
 
 ## Owner decisions needed (each is an entry in ops/s2/config/season2.json; blocking)
 - [ ] Gemini's exact API model ID; confirm `claude-opus-5-5` and `gpt-5.4` (pin the dated snapshot the API reports) and
@@ -24,6 +26,8 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [ ] Division markets and limits, Unrestricted's position cap (35% or none) and leverage (3-5x) (`divisions`)
 - [ ] Currency and starting money (`book.currency`, `book.start_cash`)
 - [ ] Commission figures, option contracts cap, margin, borrow and cash rates (`fills.commission`, `liquidity.*`, `financing.*`)
+- [ ] Exits above 1% of ADV: fill up to the cap (build default) or refuse uncounted (`liquidity.closing_over_adv`)
+- [ ] Whether a retry after a crashed check-in reuses the first attempt's sealed decisions or asks the models again
 - [ ] Equivalent reasoning settings across providers (`participants.reasoning`) and the shared-pack-only rule, which
       removes each provider's own web search (`inputs.search_mode`), with the three AIs
 - [ ] Outside reviewer (T5, `corrections.reviewer`)

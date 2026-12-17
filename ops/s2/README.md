@@ -46,11 +46,14 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
    recorded and listed in a `seals_published` record **before any post-decision quote is fetched**.
 6. **One post-decision quote per symbol** (R2): first quote stamped after the latest seal + the minimum delay, no older
    than 60 s at the fill; the same quote fills every AI's order in that symbol. Each quote keeps its source, quote time,
-   fetch time and a `quote_id` hash.
+   fetch time and a `quote_id` hash. A quote with a NaN, text, negative or missing price, unreadable times or the wrong
+   symbol is a `bad_quote` data miss: it never reaches a fill, a mark or the record's canonical form.
 7. **Fills** (`fills.py`, pure function): buys at the ask and sales at the bid, else the published house estimate (R1);
    options only at bid/ask; commissions by asset class; delayed feeds; liquidity (1% of ADV, options OI >= 500, nonzero bid,
    spread <= 10% of mid, contracts cap) (R3); division limits and each AI's own written limits are checked **after** the
    trade on a copy, and a breaking order is refused and counted (R5). Data misses (no quote) are never counted against an AI.
+   An exit above 1% of ADV is never counted either; by default it fills up to the cap (`liquidity.closing_over_adv`,
+   provisional).
 8. **Books** (`book.py`): marks, financing (margin interest, borrow fee, cash interest), dividends and splits; a missing
    mark keeps the last one and is flagged `stale_marks`.
 9. **Standings** (`scoring.py`): Return / max(worst drop, floor) with floors 5/10/20%, competition ranks, equal rank points
@@ -63,9 +66,18 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
 ## Replay and corrections (`replay.py`, T4, T6)
 
 `replay()` rebuilds every run from the audit record alone with the same `apply_run()` the runner used, checks every seal,
-checks that every quote came after the seals were published, and compares each run's standings hash. A correction is a
-new record (ticket, target quote, new values, reason, reviewer, sign-off); only signed-off corrections are applied, and
-replay lists the standings they change. A sealed decision (an AI's words and orders) can never be corrected.
+checks that every quote came after the seals were published and matches its own hash and recomputed mid, and compares
+each run's standings hash. Determinism is always checked first WITHOUT corrections, so a correction cannot hide a
+mismatch. A correction is a new record (ticket, target quote, new values, reason, reviewer, sign-off); only signed-off
+corrections are applied, in a second pass that lists the standings they change. A sealed decision (an AI's words and
+orders) can never be corrected. Runs are taken in record order; a run that stopped before its standings (a crash) is
+listed as `incomplete` and skipped, but one that has fills or a run_end without standings is refused. A retry of the
+same slot gets its own run_id (`-r2`, ...); an explicit duplicate run_id is refused.
+
+Known limits: until the record is anchored to an outside timestamp, someone able to rewrite the whole file (and re-chain
+it) could drop the last run entirely; and a retry after a crash asks the models again (a second, paid answer, after the
+first attempt's seal hashes may already be visible). Whether a retry should reuse the first attempt's sealed decisions is
+a rules question for the owner and the three AIs.
 
 ## Budget and uptime (`observe.py`)
 
@@ -76,7 +88,9 @@ reason, longest run of misses, data misses by symbol, refusals by reason.
 
 ## Tests (`tests/`)
 
-`test_units.py` (config, schedule incl. DST and holidays, pinned models and retries, provider refusals, prompt and pack
+`test_regressions.py` (one or more tests per review finding of Dec 17: non-finite and boolean numbers, malformed replies
+and network errors, corrections and tampering, benchmark legs, exits over ADV, live gates, run ids, NaN usage, bad feed
+quotes, cut runs), `test_units.py` (config, schedule incl. DST and holidays, pinned models and retries, provider refusals, prompt and pack
 equivalence, parsing and seals, fills, costs, liquidity, options, shorts, financing, corporate actions, scoring, audit
 chain) and `test_e2e.py` (the golden scenario `fixtures/scenario_basic.json` against `fixtures/golden_basic.json`,
 seal-before-quote order, one quote for everyone, no fallback, replay, tampering, corrections, missing quotes, all models

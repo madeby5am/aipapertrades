@@ -286,3 +286,84 @@ class TestRunIds(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+# ---- found in the fresh review of the fixed branch (Dec 17); each crashed or passed silently on commit cee85c5 ----
+
+ALL_HOLD = {pid: [{'text': EMPTY}] for pid in ('claude', 'gemini', 'chatgpt')}
+
+
+class TestNonFiniteProviderNumbers(unittest.TestCase):
+    def test_nan_usage_or_cost_becomes_unknown(self):
+        class T(FakeTransport):
+            def __call__(self, u, h, b, t):
+                j = super().__call__(u, h, b, t)
+                if 'anthropic' in u:
+                    j['usage'] = {'input_tokens': float('nan'), 'output_tokens': True}
+                if 'openai' in u:
+                    j['usage'] = {'input_tokens': float('inf'), 'output_tokens': -3}
+                return j
+        c = cfg()
+        audit = AuditLog(tmp())
+        slot_run(c, runner.new_state(c), audit, None, transport=T(c.participants(), ALL_HOLD))
+        calls = {r['data']['participant']: r['data'] for r in audit.of('model_call')}
+        self.assertEqual((calls['claude']['tokens_in'], calls['claude']['tokens_out']), (None, None))
+        self.assertEqual((calls['chatgpt']['tokens_in'], calls['chatgpt']['tokens_out']), (None, None))
+        self.assertTrue(all(c_['ok'] for c_ in calls.values()))
+
+    def test_non_string_reported_model_is_a_miss(self):
+        c = cfg()
+        p = {x['id']: x for x in c.participants()}['claude']
+        with self.assertRaises(participants.ModelMiss) as e:
+            participants.ask(p, 's', 'u', lambda *a: {'model': ['claude-opus-5-5'], 'content': [{'type': 'text', 'text': 'x'}]},
+                             participants.call_cfg(c), keys={'ANTHROPIC_API_KEY': 'k'})
+        self.assertEqual(e.exception.reason, 'bad_reply')
+
+
+class TestBadFeedQuotes(unittest.TestCase):
+    def run_with(self, **bad):
+        c = cfg()
+        audit = AuditLog(tmp())
+        buy = '{"orders": [{"division": "standard", "action": "buy", "symbol": "SPY", "amount": 1000}]}'
+        q = dict(scn()['slots'][0]['quotes'])
+        q['SPY'] = [dict(q['SPY'][0], **bad)]
+        st, _, _ = slot_run(c, runner.new_state(c), audit, {'claude': [{'text': buy}], 'gemini': [{'text': EMPTY}], 'chatgpt': [{'text': EMPTY}]},
+                            quotes=q)
+        return st, audit
+
+    def test_nan_text_negative_or_missing_fields_are_data_misses(self):
+        for bad, why in (({'bid': float('nan'), 'ask': float('nan'), 'last': float('nan')}, 'bad_last'),
+                         ({'bid': '599.9'}, 'bad_bid'), ({'ask': -1.0}, 'bad_ask'), ({'adv_usd': float('inf')}, 'bad_adv_usd'),
+                         ({'last': None, 'bid': None, 'ask': None}, 'no_price'),
+                         ({'symbol': 'QQQ'}, 'wrong_symbol'), ({'source': ''}, 'no_class_or_source')):
+            st, audit = self.run_with(**bad)
+            miss = [r['data'] for r in audit.of('miss') if r['data'].get('reason') == 'bad_quote']
+            self.assertEqual([(m['symbol'], m['detail']) for m in miss], [('SPY', why)], bad)
+            ref = [r['data'] for r in audit.of('refusal') if r['data']['participant'] == 'claude']
+            self.assertEqual((ref[0]['reason'], ref[0]['counted']), ('no_quote', False))
+            self.assertEqual(st['books']['claude']['standard']['positions'], {})
+            self.assertTrue(replay.replay(audit.records)['deterministic'])
+
+
+    def test_unreadable_times_and_types(self):
+        good = scn()['slots'][0]['quotes']['SPY'][0]
+        self.assertIsNone(fills.quote_problem(good, 'SPY'))
+        self.assertEqual(fills.quote_problem(dict(good, quote_time='yesterday'), 'SPY'), 'bad_times')
+        self.assertEqual(fills.quote_problem({k: v for k, v in good.items() if k != 'fetched_at'}, 'SPY'), 'bad_times')
+        self.assertEqual(fills.quote_problem(dict(good, quote_time='2027-02-08T14:35:40'), 'SPY'), 'bad_times')   # no zone
+        self.assertEqual(fills.quote_problem(dict(good, volume=True), 'SPY'), 'bad_volume')
+        self.assertEqual(fills.quote_problem(['SPY'], 'SPY'), 'wrong_symbol')
+
+
+class TestCutRunsAreNotAccepted(unittest.TestCase):
+    def test_removing_the_standings_of_a_finished_run_is_caught(self):
+        _, _, audit, _ = scenario.run(scn(), tmp())
+        recs = json.loads(json.dumps(audit.records))
+        del recs[max(i for i, r in enumerate(recs) if r['type'] == 'standings')]
+        prev = '0' * 64
+        for i, r in enumerate(recs):
+            r['seq'], r['prev'] = i, prev
+            r['hash'] = replay.sha({k: r[k] for k in ('seq', 'type', 'at', 'data', 'prev')})
+            prev = r['hash']
+        with self.assertRaisesRegex(replay.ReplayError, 'but no standings'):
+            replay.replay(recs)

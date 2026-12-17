@@ -240,6 +240,10 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
         if q is None:
             audit.append('miss', clock(), {'run_id': run_id, 'participant': None, 'reason': 'no_quote', 'symbol': s})
             continue
+        bad = fills.quote_problem(q, s)
+        if bad:   # unusable feed data is a data miss for this symbol (orders in it are refused as no_quote, never counted)
+            audit.append('miss', clock(), {'run_id': run_id, 'participant': None, 'reason': 'bad_quote', 'symbol': s, 'detail': bad})
+            continue
         q = with_mid(q)
         if utc(q['fetched_at']) < utc(seals_at):
             raise decision.SealError(f'quote for {s} fetched before the seals were published')
