@@ -21,8 +21,13 @@ MAX_AMOUNT = 1e12   # far above any book; anything larger is a malformed answer,
 
 
 def _num(v):
-    """A real, finite JSON number: not a bool (True is an int in Python), not NaN or Infinity (json.loads accepts both)."""
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    """A real, finite JSON number: not a bool (True is an int in Python), not NaN or Infinity (json.loads accepts both),
+    and not a huge integer (a 400-digit JSON integer is a Python int that overflows float)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return False
+    if isinstance(v, int):
+        return abs(v) <= 10 ** 15
+    return math.isfinite(v)
 
 
 def _json_object(text):
@@ -55,9 +60,9 @@ def parse(text, cfg):
             why = 'not an object'
         elif i >= max_orders:
             why = f'more than {max_orders} orders'
-        elif o.get('division') not in divs:
+        elif not isinstance(o.get('division'), str) or o['division'] not in divs:
             why = 'unknown division'
-        elif o.get('action') not in ACTIONS:
+        elif not isinstance(o.get('action'), str) or o['action'] not in ACTIONS:
             why = 'unknown action'
         elif not isinstance(o.get('symbol'), str) or not re.fullmatch(r'[A-Z0-9.\-=^]{1,25}', o['symbol'].strip().upper()):
             why = 'bad symbol'

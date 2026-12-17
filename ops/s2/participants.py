@@ -24,9 +24,22 @@ class ModelMiss(Exception):
     def __init__(self, reason, detail='', reported_model=None):
         super().__init__(f'{reason}: {detail}')
         self.reason, self.detail, self.reported_model = reason, detail, reported_model
+        self.responded, self.usage = False, {'tokens_in': None, 'tokens_out': None, 'cost_usd': None}
 
 
 RETRYABLE = {429, 500, 502, 503, 504, 529, 'timeout'}
+
+
+def _usage(j):
+    """Best-effort usage from any provider's reply body, also when the reply is otherwise unusable (it is billed anyway)."""
+    if not isinstance(j, dict):
+        return {'tokens_in': None, 'tokens_out': None, 'cost_usd': None}
+    u = j.get('usage') if isinstance(j.get('usage'), dict) else {}
+    g = j.get('usageMetadata') if isinstance(j.get('usageMetadata'), dict) else {}
+    pick = lambda *vals: next((_finite(v) for v in vals if _finite(v) is not None), None)  # noqa: E731
+    return {'tokens_in': pick(u.get('input_tokens'), u.get('prompt_tokens'), g.get('promptTokenCount')),
+            'tokens_out': pick(u.get('output_tokens'), u.get('completion_tokens'), g.get('candidatesTokenCount')),
+            'cost_usd': pick(u.get('cost'))}
 
 
 def _finite(v):
@@ -45,6 +58,8 @@ def urllib_transport(url, headers, body, timeout):
     except TimeoutError:
         raise TransportError('timeout') from None
     except urllib.error.URLError as e:
+        if isinstance(e.reason, TimeoutError):   # a connect timeout arrives wrapped in URLError: retry it like any timeout
+            raise TransportError('timeout') from None
         raise TransportError('network', str(e.reason)) from None
     except (http.client.HTTPException, ConnectionError, OSError) as e:   # e.g. RemoteDisconnected, ConnectionResetError
         raise TransportError('network', type(e).__name__) from None
@@ -175,21 +190,26 @@ def ask(p, system, user, transport, cc, keys=None, clock=time.monotonic, sleep=t
             raise ModelMiss('http_error', str(e.code)) from None
         except Exception as e:   # any other failure of the transport is one AI's miss, never the whole check-in
             raise ModelMiss('network', type(e).__name__) from None
-        try:
-            if not isinstance(j, dict):
-                raise TypeError('reply is not a JSON object')
-            r = read(j)
-            if not isinstance(r.get('text'), str):
-                raise TypeError('reply text is not a string')
-        except ModelMiss:
+        try:   # from here on the provider answered: any miss still carries the usage it billed
+            try:
+                if not isinstance(j, dict):
+                    raise TypeError('reply is not a JSON object')
+                r = read(j)
+                if not isinstance(r.get('text'), str):
+                    raise TypeError('reply text is not a string')
+            except ModelMiss:
+                raise
+            except Exception as e:   # malformed reply (error body with HTTP 200, missing fields): a miss with a reason
+                raise ModelMiss('bad_reply', f'{type(e).__name__}: {str(e)[:200]}') from None
+            r['tokens_in'], r['tokens_out'], r['cost_usd'] = _finite(r.get('tokens_in')), _finite(r.get('tokens_out')), _finite(r.get('cost_usd'))
+            if r['reported_model'] is not None and not isinstance(r['reported_model'], str):
+                raise ModelMiss('bad_reply', 'reported model is not a string')
+            if not reported_ok(p, r['reported_model']):
+                raise ModelMiss('model_mismatch', f'asked {p["model_id"]}, answered by {r["reported_model"]}', r['reported_model'])
+        except ModelMiss as m:
+            m.responded, m.usage = True, _usage(j)
+            m.attempts, m.retry_wait_s = attempts, waited
             raise
-        except Exception as e:   # malformed reply (error body with HTTP 200, missing fields): a miss with a reason
-            raise ModelMiss('bad_reply', f'{type(e).__name__}: {str(e)[:200]}') from None
-        r['tokens_in'], r['tokens_out'], r['cost_usd'] = _finite(r.get('tokens_in')), _finite(r.get('tokens_out')), _finite(r.get('cost_usd'))
-        if r['reported_model'] is not None and not isinstance(r['reported_model'], str):
-            raise ModelMiss('bad_reply', 'reported model is not a string')
-        if not reported_ok(p, r['reported_model']):
-            raise ModelMiss('model_mismatch', f'asked {p["model_id"]}, answered by {r["reported_model"]}', r['reported_model'])
         r.update(attempts=attempts, latency_s=round(clock() - t0, 3), retry_wait_s=waited)
         return r
     raise ModelMiss('timeout' if last and last.code == 'timeout' else 'http_error', f'{last} after {attempts} attempt(s)')

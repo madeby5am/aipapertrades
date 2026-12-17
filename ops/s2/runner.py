@@ -9,9 +9,10 @@ refuses unless the rules are frozen and decided, keys exist, and live feeds are 
 apply_run() is the deterministic part; replay.py calls the very same function on recorded inputs.
 """
 import copy
+import math
 import random
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 
 from . import book as B
 from . import datapack, decision, fills, participants, prompt, scoring
@@ -96,8 +97,9 @@ def apply_run(cfg, state, slot, sealed, quotes, corporate_actions=()):
     events = []
     # financing once per UTC day, for the days since the last accrual
     day = slot.date()
+    if st['last_financing_day'] and day.isoformat() < st['last_financing_day']:
+        day = date.fromisoformat(st['last_financing_day'])     # never move the financing day backwards
     if st['last_financing_day'] and day.isoformat() > st['last_financing_day']:
-        from datetime import date
         days = (day - date.fromisoformat(st['last_financing_day'])).days
         rates = {'margin': cfg.get('financing.margin_rate_apr'), 'borrow': cfg.get('financing.borrow_fee_apr'), 'cash': cfg.get('financing.cash_rate_apr')}
         for pid in sorted(st['books']):
@@ -144,6 +146,17 @@ def apply_run(cfg, state, slot, sealed, quotes, corporate_actions=()):
     return st, events, stand
 
 
+def check_corporate_actions(cas):
+    """Corporate actions are inputs: each must be a split with a finite ratio > 0 or a dividend with a finite amount >= 0."""
+    for ca in cas:
+        amt = ca.get('amount') if isinstance(ca, dict) else None
+        ok = (isinstance(ca, dict) and isinstance(ca.get('symbol'), str) and ca.get('kind') in ('split', 'dividend')
+              and isinstance(amt, (int, float)) and not isinstance(amt, bool) and math.isfinite(amt)
+              and (amt > 0 if ca['kind'] == 'split' else amt >= 0))
+        if not ok:
+            raise ValueError(f'invalid corporate action {str(ca)[:120]}')
+
+
 def with_mid(q):
     q = dict(q)
     if q.get('bid') and q.get('ask') and q['bid'] > 0 and q['ask'] >= q['bid']:
@@ -170,6 +183,10 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
     # a run halfway (after its seals are published). Raises Undecided while the loss rule is open.
     cfg.get('scoring.loss_rule')
     slot = utc(slot)
+    check_corporate_actions(corporate_actions)                # bad input stops here, before any record or model call
+    if state['runs'] and slot < utc(state['runs'][-1]['slot']):
+        # a run never goes back in time (equity history, financing); a retry of the SAME slot is allowed
+        raise ValueError(f'slot {iso(slot)} is older than the last completed run ({state["runs"][-1]["slot"]})')
     used = {r['data'].get('run_id') for r in audit.records if r['type'] == 'run_start'}
     if run_id is not None:
         if run_id in used:
@@ -213,7 +230,10 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
                                                      'cost_usd': r['cost_usd'], 'attempts': r['attempts'], 'latency_s': r['latency_s'],
                                                      'retry_wait_s': r['retry_wait_s'],
                                                      'reply': reply_text})
-                parsed = decision.parse(reply_text, cfg)
+                try:
+                    parsed = decision.parse(reply_text, cfg)
+                except Exception:   # belt and braces: no answer, however odd, may stop the check-in for the other AIs
+                    parsed = None
                 if parsed is None:
                     status = 'unparseable'
                     audit.append('miss', clock(), {'run_id': run_id, 'participant': pid, 'reason': 'unparseable'})
@@ -224,7 +244,9 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
             except participants.ModelMiss as m:
                 status = m.reason
                 audit.append('model_call', clock(), {'run_id': run_id, 'participant': pid, 'ok': False, 'model_requested': p.get('model_id'),
-                                                     'model_reported': m.reported_model, 'reason': m.reason, 'detail': m.detail[:300]})
+                                                     'model_reported': m.reported_model if isinstance(m.reported_model, str) else None,
+                                                     'reason': m.reason, 'detail': m.detail[:300],
+                                                     'responded': m.responded, **m.usage})   # a reply that came back is billed
                 audit.append('miss', clock(), {'run_id': run_id, 'participant': pid, 'reason': m.reason, 'detail': m.detail[:300]})
         dec, h = decision.seal(run_id, pid, p.get('model_id'), meta, psha, reply_text, orders, summary, clock())
         dec_status = {'status': status}

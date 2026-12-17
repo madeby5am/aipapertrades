@@ -59,20 +59,62 @@ def corrections(records):
     return out
 
 
-def _apply_quote_corrections(q, corr):
+FIXED_FIELDS = ('symbol', 'quote_id', 'mid', 'corrected_by')
+
+
+def _apply_quote_corrections(q, corr, seals_at, rejected):
+    """Apply the signed corrections that target this quote. A correction may fix data, never identity or timing: the
+    corrected quote must keep its symbol, pass the same checks as a feed quote, and still come after the seals. A signed
+    correction that breaks this is rejected (listed, never applied); it cannot crash replay or move a fill."""
     for c in corr:
-        t = c['target']
-        if t.get('type') == 'quote' and t.get('quote_id') == q['quote_id']:
-            q = {**q, **c['set']}
-            q = runner.with_mid({k: v for k, v in q.items() if k != 'mid'})
-            q['quote_id'] = runner.fills.quote_id({k: v for k, v in q.items() if k != 'quote_id'})
-            q['corrected_by'] = c['ticket']
+        t = c.get('target') or {}
+        if t.get('type') != 'quote' or t.get('quote_id') != q['quote_id']:
+            continue
+        new = c.get('set') if isinstance(c.get('set'), dict) else None
+        why = None
+        if not new:
+            why = 'nothing to set'
+        elif set(new) & set(FIXED_FIELDS):
+            why = 'changes ' + ', '.join(sorted(set(new) & set(FIXED_FIELDS)))
+        else:
+            cand = {k: v for k, v in {**q, **new}.items() if k not in ('mid', 'quote_id')}
+            why = runner.fills.quote_problem(cand, q['symbol'])
+            if not why and utc(cand['fetched_at']) < seals_at:
+                why = 'fetched before the seals'
+        if why:
+            rejected.append({'ticket': c.get('ticket'), 'quote_id': q['quote_id'], 'why': why})
+            continue
+        q = runner.with_mid(cand)
+        q['quote_id'] = runner.fills.quote_id(q)
+        q['corrected_by'] = c['ticket']
     return q
+
+
+def _check_seal_links(rid, recs, sealed, pack_rec):
+    """Tie each sealed decision to the records it hashes: the data pack, the prompt the AI got and the words it answered.
+    Editing any of those (even with the chain re-hashed) no longer goes unnoticed."""
+    if pack_rec is None or sha(pack_rec['data']['pack']) != pack_rec['data']['sha']:
+        raise ReplayError(f'{rid}: the data pack does not match its hash')
+    prompts = {r['data']['participant']: r['data'] for r in recs if r['type'] == 'prompt'}
+    calls = {r['data']['participant']: r['data'] for r in recs if r['type'] == 'model_call'}
+    for d, _ in sealed:
+        pid = d['participant']
+        if d['pack_sha'] != pack_rec['data']['sha']:
+            raise ReplayError(f'{rid}: {pid} sealed a different data pack')
+        if pid.startswith('bench:'):
+            continue
+        pr = prompts.get(pid)
+        if pr is None or sha(pr['system'] + '\n' + pr['user']) != d['prompt_sha'] or pr['prompt_sha'] != d['prompt_sha']:
+            raise ReplayError(f'{rid}: {pid}: the recorded prompt does not match the seal')
+        call = calls.get(pid)
+        reply = call.get('reply', '') if call and call.get('ok') else ''
+        if sha(reply or '') != d['reply_sha']:
+            raise ReplayError(f'{rid}: {pid}: the recorded answer does not match the seal')
 
 
 def _replay_runs(records, applied):
     runs, state = _runs(records), None
-    out = {'runs': 0, 'matches': 0, 'mismatches': [], 'incomplete': [], 'per_run': []}
+    out = {'runs': 0, 'matches': 0, 'mismatches': [], 'incomplete': [], 'rejected_corrections': [], 'used_corrections': set()}
     for recs in runs:
         rid = recs[0]['data']['run_id']
         start = recs[0]['data']
@@ -82,7 +124,8 @@ def _replay_runs(records, applied):
             # The runner writes fill, financing and run_end records only after a run is complete and right before its
             # standings, so a run that has them but no standings was cut afterwards: that is never accepted.
             done = [r['type'] for r in recs if r['type'] in ('fill', 'financing', 'run_end')
-                    or (r['type'] == 'refusal' and 'seal' in r['data'])]
+                    or (r['type'] == 'refusal' and 'seal' in r['data'])
+                    or (r['type'] == 'corporate_action' and 'participant' in r['data'])]
             if done:
                 raise ReplayError(f'{rid}: has {sorted(set(done))} records but no standings')
             out['incomplete'].append({'run_id': rid, 'seq': recs[0]['seq']})
@@ -94,6 +137,7 @@ def _replay_runs(records, applied):
         pub = next(r for r in recs if r['type'] == 'seals_published')
         if {d['participant']: h for d, h in sealed} != pub['data']['seals'] or len(sealed) != len(pub['data']['seals']):
             raise ReplayError(f'{rid}: published seals differ from the sealed decisions')
+        _check_seal_links(rid, recs, sealed, next((r for r in recs if r['type'] == 'datapack'), None))
         quotes, used = {}, set()
         for r in recs:
             if r['type'] == 'quote':
@@ -104,9 +148,10 @@ def _replay_runs(records, applied):
                 if runner.fills.quote_id({k: v for k, v in raw.items() if k != 'quote_id'}) != raw.get('quote_id') or \
                         runner.with_mid({k: v for k, v in raw.items() if k not in ('mid', 'quote_id')}).get('mid') != raw.get('mid'):
                     raise ReplayError(f'{rid}: quote {raw.get("symbol")} does not match its own quote_id or mid')
-                q = _apply_quote_corrections(raw, applied)
+                q = _apply_quote_corrections(raw, applied, utc(pub['at']), out['rejected_corrections'])
                 if q.get('corrected_by'):
                     used.add(q['corrected_by'])
+                    out['used_corrections'].add(q['corrected_by'])
                 quotes[q['symbol']] = q
         cas = [{k: r['data'][k] for k in ('symbol', 'kind', 'amount')} for r in recs if r['type'] == 'corporate_action' and 'participant' not in r['data']]
         state, events, stand = runner.apply_run(cfg, state, start['slot'], sealed, quotes, cas)
@@ -135,10 +180,15 @@ def replay(records, use_corrections=True):
     base = _replay_runs(records, [])
     out = {'runs': base['runs'], 'matches': base['matches'], 'mismatches': base['mismatches'], 'incomplete': base['incomplete'],
            'deterministic': not base['mismatches'], 'pending_corrections': corr['pending'], 'corrections_applied': [], 'affected': [],
+           'rejected_corrections': [], 'unmatched_corrections': [],
            'final_standings': base.get('final_standings')}
     if use_corrections and corr['applied']:
         fixed = _replay_runs(records, corr['applied'])
-        out['corrections_applied'] = [c['ticket'] for c in corr['applied']]
+        # only the corrections that really changed a quote count as applied; the rest are listed with the reason
+        out['corrections_applied'] = [c['ticket'] for c in corr['applied'] if c['ticket'] in fixed['used_corrections']]
+        out['rejected_corrections'] = fixed['rejected_corrections']
+        out['unmatched_corrections'] = [c['ticket'] for c in corr['applied'] if c['ticket'] not in fixed['used_corrections']
+                                        and c['ticket'] not in {x['ticket'] for x in fixed['rejected_corrections']}]
         out['affected'] = fixed['mismatches']
         out['final_standings'] = fixed.get('final_standings')
     return out
@@ -161,4 +211,6 @@ def correction(ticket, target, new_values, reason, reviewer=None, signed_off=Fal
     """The data of a 'correction' record (append it with AuditLog.append('correction', at, ...))."""
     if target.get('type') != 'quote':
         raise ReplayError('only data (quotes) can be corrected; a sealed decision never changes')
+    if not isinstance(new_values, dict) or not new_values or set(new_values) & set(FIXED_FIELDS):
+        raise ReplayError(f'a correction may not change {", ".join(FIXED_FIELDS)}')
     return {'ticket': ticket, 'target': target, 'set': new_values, 'reason': reason, 'reviewer': reviewer, 'signed_off': bool(signed_off)}

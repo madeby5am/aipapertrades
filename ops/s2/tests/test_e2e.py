@@ -92,7 +92,8 @@ class TestGoldenDryRun(unittest.TestCase):
         self.assertEqual(up['gemini']['misses'], {'unparseable': 1})
         b = observe.budget_status(cfg(), self.audit.records)
         self.assertAlmostEqual(b['by_participant']['claude'], (18500 * 4 + 5500 * 20) / 1e6)
-        self.assertEqual(b['unknown_cost_calls'], {'gemini': 2, 'chatgpt': 1})   # unknown is never counted as zero
+        # unknown is never counted as zero; ChatGPT's mismatched reply was billed too, so both its calls count (Dec 17 review)
+        self.assertEqual(b['unknown_cost_calls'], {'gemini': 2, 'chatgpt': 2})
 
 
 class TestReplayDetectsChanges(unittest.TestCase):

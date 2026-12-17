@@ -21,7 +21,8 @@ def call_cost(cfg, rec):
 def spend(cfg, records):
     by, unknown = {}, Counter()
     for r in records:
-        if r['type'] != 'model_call' or not r['data'].get('ok'):
+        # a call is billed when the provider answered, even if the answer was unusable (truncated, refused, wrong model)
+        if r['type'] != 'model_call' or not (r['data'].get('ok') or r['data'].get('responded')):
             continue
         c = call_cost(cfg, r)
         pid = r['data']['participant']
@@ -103,7 +104,8 @@ def uptime(records):
                 u['misses'][d['status']] += 1
                 u['streak'] += 1
                 u['max_streak'] = max(u['max_streak'], u['streak'])
-    data_misses = Counter(r['data'].get('symbol') for r in records if r['type'] == 'miss' and r['data'].get('reason') == 'no_quote')
+    data_misses = Counter(r['data'].get('symbol') for r in records
+                          if r['type'] == 'miss' and r['data'].get('reason') in ('no_quote', 'bad_quote', 'quote_source_error'))
     refused = Counter((r['data'].get('participant'), r['data'].get('reason')) for r in records if r['type'] == 'refusal')
     # the public count of refused attempts (R5): only counted refusals, per book; equals the books' refused_attempts
     counted = Counter((r['data'].get('participant'), r['data'].get('division') or (r['data'].get('order') or {}).get('division'))

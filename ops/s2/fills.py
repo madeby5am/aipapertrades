@@ -29,6 +29,14 @@ def quote_problem(q, symbol):
             return f'bad_{k}'
     if not any(q.get(k) for k in PRICE_FIELDS):
         return 'no_price'
+    for k in ('delayed', 'leveraged'):                       # flags must be real booleans: the string "false" is truthy
+        if k in q and not isinstance(q[k], bool):
+            return f'bad_{k}'
+    for k, v in q.items():                                   # any other field must also fit the record's canonical form
+        if isinstance(v, float) and not math.isfinite(v):
+            return f'bad_{k}'
+        if isinstance(v, (dict, list)):
+            return f'bad_{k}'
     try:
         utc(q['quote_time']), utc(q['fetched_at'])
     except (KeyError, TypeError, ValueError):

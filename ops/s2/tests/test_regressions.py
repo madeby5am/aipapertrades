@@ -663,3 +663,201 @@ class TestRetryWaitIsProvisional(unittest.TestCase):
 def observe_budget(c, recs):
     from s2 import observe
     return observe.budget_status(c, recs, '2027-02-08T14:35:00Z')
+
+
+# ---- Dec 17, independent review of origin/main...8d5bad2: each test fails on 8d5bad2 ----
+
+def rechained(recs):
+    prev = '0' * 64
+    for i, r in enumerate(recs):
+        r['seq'], r['prev'] = i, prev
+        r['hash'] = replay.sha({k: r[k] for k in ('seq', 'type', 'at', 'data', 'prev')})
+        prev = r['hash']
+    return recs
+
+
+class TestOddJsonShapesInOrders(unittest.TestCase):
+    def test_parse_never_raises(self):
+        odd = ['{"division": ["strict"], "action": "buy", "symbol": "SPY", "amount": 10}',
+               '{"division": {"a": 1}, "action": "buy", "symbol": "SPY", "amount": 10}',
+               '{"division": "strict", "action": ["buy"], "symbol": "SPY", "amount": 10}',
+               '{"division": "strict", "action": "buy", "symbol": "SPY", "amount": 1' + '0' * 400 + '}',
+               '{"division": "strict", "action": "sell", "symbol": "SPY", "fraction": 1' + '0' * 400 + '}',
+               '{"division": "strict", "action": "buy", "symbol": ["SPY"], "amount": 10}']
+        for o in odd:
+            orders, rej, _ = decision.parse('{"orders": [' + o + ']}', cfg())
+            self.assertEqual((orders, len(rej)), ([], 1), o[:60])
+
+    def test_the_check_in_completes_for_everyone(self):
+        bad = '{"orders": [{"division": ["strict"], "action": "buy", "symbol": "SPY", "amount": 10},' \
+              '{"division": "strict", "action": "buy", "symbol": "SPY", "amount": 1' + '0' * 400 + '}]}'
+        c = cfg()
+        audit = AuditLog(tmp())
+        slot_run(c, runner.new_state(c), audit, {'claude': [{'text': bad}], 'gemini': [{'text': EMPTY}], 'chatgpt': [{'text': EMPTY}]})
+        self.assertEqual(len(audit.of('standings')), 1)
+        self.assertEqual(len([r for r in audit.of('refusal') if r['data']['reason'] == 'invalid_order']), 2)
+
+
+class TestBilledMissesAreBudgeted(unittest.TestCase):
+    def test_truncated_and_mismatched_replies_count(self):
+        class T(FakeTransport):
+            def __call__(self, u, h, b, t):
+                j = super().__call__(u, h, b, t)
+                if 'anthropic' in u:
+                    j['stop_reason'], j['usage'] = 'max_tokens', {'input_tokens': 9000, 'output_tokens': 16000}
+                return j
+        c = cfg()
+        audit = AuditLog(tmp())
+        slot_run(c, runner.new_state(c), audit, None, transport=T(c.participants(), ALL_HOLD))
+        call = next(r['data'] for r in audit.of('model_call') if r['data']['participant'] == 'claude')
+        self.assertEqual((call['ok'], call['reason'], call['responded'], call['tokens_in'], call['tokens_out']),
+                         (False, 'truncated', True, 9000, 16000))
+        from s2 import observe
+        by, unknown = observe.spend(c, audit.records)
+        self.assertAlmostEqual(by['claude'], (9000 * 4 + 16000 * 20) / 1e6)
+        self.assertEqual(unknown, {'gemini': 1, 'chatgpt': 1})
+
+    def test_no_reply_is_not_billed(self):
+        c = cfg()
+        audit = AuditLog(tmp())
+        slot_run(c, runner.new_state(c), audit, {'claude': [{'error': 503}, {'error': 503}], 'gemini': [{'text': EMPTY}], 'chatgpt': [{'text': EMPTY}]})
+        call = next(r['data'] for r in audit.of('model_call') if r['data']['participant'] == 'claude')
+        self.assertEqual((call['responded'], call['tokens_in']), (False, None))
+        from s2 import observe
+        self.assertNotIn('claude', observe.spend(c, audit.records)[1])
+
+
+class TestCorrectionsAreChecked(unittest.TestCase):
+    def setUp(self):
+        _, _, self.audit, _ = scenario.run(scn(), tmp())
+        self.q = next(r for r in self.audit.records if r['type'] == 'quote' and r['data']['quote']['symbol'] == 'BTC-USD')['data']['quote']
+
+    def signed(self, ticket, new):
+        c = replay.correction(ticket, {'type': 'quote', 'quote_id': self.q['quote_id']}, {'last': 1.0}, 't', reviewer='T', signed_off=True)
+        c['set'] = new          # written past the helper, as a forged or careless record would be
+        self.audit.append('correction', '2027-02-09T00:00:00Z', c)
+
+    def test_bad_corrections_are_rejected_not_applied(self):
+        for t, new, _why in (('C-1', {'ask': True, 'bid': True}, 'bad_bid'), ('C-2', {'bid': 'n/a'}, 'bad_bid'),
+                            ('C-3', {'symbol': 'NVDA'}, 'changes symbol'), ('C-4', {'fetched_at': '2020-01-01T00:00:00Z'}, 'fetched before the seals')):
+            self.signed(t, new)
+        rp = replay.replay(self.audit.records)
+        self.assertTrue(rp['deterministic'])
+        self.assertEqual(rp['corrections_applied'], [])
+        self.assertEqual(rp['affected'], [])
+        self.assertEqual({r['ticket']: r['why'] for r in rp['rejected_corrections']},
+                         {'C-1': 'bad_bid', 'C-2': 'bad_bid', 'C-3': 'changes symbol', 'C-4': 'fetched before the seals'})
+
+    def test_unmatched_corrections_are_not_listed_as_applied(self):
+        self.audit.append('correction', '2027-02-09T00:00:00Z',
+                          replay.correction('C-9', {'type': 'quote', 'quote_id': 'f' * 64}, {'last': 1.0}, 't', reviewer='T', signed_off=True))
+        rp = replay.replay(self.audit.records)
+        self.assertEqual((rp['corrections_applied'], rp['unmatched_corrections']), ([], ['C-9']))
+
+    def test_the_helper_refuses_identity_changes(self):
+        with self.assertRaises(replay.ReplayError):
+            replay.correction('C-0', {'type': 'quote', 'quote_id': 'x'}, {'symbol': 'NVDA'}, 't')
+
+
+class TestSealLinks(unittest.TestCase):
+    def tamper(self, fn):
+        _, _, audit, _ = scenario.run(scn(), tmp())
+        recs = json.loads(json.dumps(audit.records))
+        fn(recs)
+        with self.assertRaises(replay.ReplayError) as e:
+            replay.replay(rechained(recs))
+        return str(e.exception)
+
+    def test_edited_answer_prompt_or_pack_is_caught(self):
+        def reply(recs):
+            next(r for r in recs if r['type'] == 'model_call' and r['data'].get('ok'))['data']['reply'] = 'forged words'
+
+        def user(recs):
+            next(r for r in recs if r['type'] == 'prompt')['data']['user'] += ' (edited)'
+
+        def pack(recs):
+            next(r for r in recs if r['type'] == 'datapack')['data']['pack']['news'][0]['title'] = 'forged'
+        self.assertIn('answer does not match', self.tamper(reply))
+        self.assertIn('prompt does not match', self.tamper(user))
+        self.assertIn('data pack does not match', self.tamper(pack))
+
+
+class TestEveryQuoteFieldChecked(unittest.TestCase):
+    def test_non_finite_extra_field_and_string_flags(self):
+        good = scn()['slots'][0]['quotes']['SPY'][0]
+        self.assertEqual(fills.quote_problem(dict(good, change_pct=float('nan')), 'SPY'), 'bad_change_pct')
+        self.assertEqual(fills.quote_problem(dict(good, delayed='false'), 'SPY'), 'bad_delayed')
+        self.assertEqual(fills.quote_problem(dict(good, leveraged='no'), 'SPY'), 'bad_leveraged')
+        self.assertEqual(fills.quote_problem(dict(good, extra={'a': 1}), 'SPY'), 'bad_extra')
+        self.assertIsNone(fills.quote_problem(dict(good, delayed=False, note='ok'), 'SPY'))
+
+    def test_bad_flag_is_a_data_miss_not_counted_against_the_ai(self):
+        c = cfg()
+        audit = AuditLog(tmp())
+        q = dict(scn()['slots'][0]['quotes'])
+        q['SPY'] = [dict(q['SPY'][0], delayed='false', change_pct=float('nan'))]
+        buy = '{"orders": [{"division": "standard", "action": "buy", "symbol": "SPY", "amount": 1000}]}'
+        st, _, _ = slot_run(c, runner.new_state(c), audit, {'claude': [{'text': buy}], 'gemini': [{'text': EMPTY}], 'chatgpt': [{'text': EMPTY}]}, quotes=q)
+        self.assertEqual(st['books']['claude']['standard']['refused_attempts'], 0)
+        self.assertEqual(len(audit.of('standings')), 1)
+        from s2 import observe
+        self.assertEqual(observe.uptime(audit.records)['data_misses_by_symbol'], {'SPY': 1})
+
+
+class TestCorporateActionsChecked(unittest.TestCase):
+    def test_bad_actions_stop_before_any_record(self):
+        for ca in ({'symbol': 'SPY', 'kind': 'split', 'amount': 0}, {'symbol': 'SPY', 'kind': 'dividend', 'amount': float('inf')},
+                   {'symbol': 'SPY', 'kind': 'dividend', 'amount': True}, {'symbol': 'SPY', 'kind': 'merger', 'amount': 1},
+                   {'symbol': 'SPY', 'kind': 'dividend', 'amount': -1}, 'SPY'):
+            c = cfg()
+            audit = AuditLog(tmp())
+            tr = FakeTransport(c.participants(), ALL_HOLD)
+            s = scn()['slots'][0]
+            with self.assertRaises(ValueError, msg=str(ca)):
+                runner.run_checkin(c, runner.new_state(c), s['slot'], audit, mode='dry_run', transport=tr, quote_source=FixtureQuotes({}),
+                                   pack=build_pack(s['pack']['as_of']), clock=FakeClock(s['slot']), keys=scenario.DRY_KEYS, corporate_actions=[ca])
+            self.assertEqual((tr.calls, audit.records), ([], []))
+
+
+class TestTimeOnlyMovesForward(unittest.TestCase):
+    def test_an_older_slot_is_refused_and_the_same_slot_allowed(self):
+        c = cfg()
+        audit = AuditLog(tmp())
+        hold = {pid: [{'text': EMPTY}] * 3 for pid in ('claude', 'gemini', 'chatgpt')}
+        st, _, tr = slot_run(c, runner.new_state(c), audit, hold, 1)
+        n = len(audit.records)
+        with self.assertRaisesRegex(ValueError, 'older than the last completed run'):
+            slot_run(c, st, audit, None, 0, transport=tr)
+        self.assertEqual(len(audit.records), n)
+        slot_run(c, st, audit, None, 1, transport=tr)           # the same slot again (a retry) is allowed: -r2
+        self.assertEqual(audit.of('run_start')[-1]['data']['run_id'], 's2-2027-02-08T15:30:00Z-r2')
+
+    def test_financing_never_charges_a_day_twice(self):
+        c = cfg()
+        st = runner.new_state(c)
+        st['books']['claude']['standard']['cash'] = -36500.0
+        st, _, _ = runner.apply_run(c, st, '2027-02-09T15:00:00Z', [], {})
+        st, _, _ = runner.apply_run(c, st, '2027-02-08T15:00:00Z', [], {})   # out of order (apply_run alone does not refuse)
+        st, ev, _ = runner.apply_run(c, st, '2027-02-09T16:00:00Z', [], {})
+        self.assertEqual([e for e in ev if e['kind'] == 'financing'], [])
+        self.assertEqual(st['last_financing_day'], '2027-02-09')
+
+
+class TestConnectTimeoutIsATimeout(unittest.TestCase):
+    def test_wrapped_timeout(self):
+        import urllib.error
+        with mock.patch.object(urllib.request, 'urlopen', side_effect=urllib.error.URLError(TimeoutError('connect'))):
+            with self.assertRaises(participants.TransportError) as e:
+                participants.urllib_transport('https://example.invalid', {}, {}, 1)
+        self.assertEqual(e.exception.code, 'timeout')
+
+
+class TestCutAfterCorporateAction(unittest.TestCase):
+    def test_a_run_cut_after_its_corporate_action_lines_is_refused(self):
+        _, _, audit, _ = scenario.run(scn(), tmp())
+        recs = json.loads(json.dumps(audit.records))
+        run2 = [r['data']['run_id'] for r in recs if r['type'] == 'run_start'][1]
+        first_ca = next(i for i, r in enumerate(recs) if r['type'] == 'corporate_action' and 'participant' in r['data'] and r['data']['run_id'] == run2)
+        cut = recs[:first_ca + 1]                               # everything after the first book-level dividend line removed
+        with self.assertRaisesRegex(replay.ReplayError, 'but no standings'):
+            replay.replay(rechained(cut))

@@ -71,15 +71,19 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
 
 `replay()` rebuilds every run from the audit record alone with the same `apply_run()` the runner used, checks every seal,
 checks that every quote came after the seals were published and matches its own hash and recomputed mid, and compares
-each run's standings hash AND every fill, refusal, financing and corporate-action line it wrote. Determinism is always checked first WITHOUT corrections, so a correction cannot hide a
+each run's standings hash AND every fill, refusal, financing and corporate-action line it wrote. It also ties every sealed
+decision to the records it hashes (the data pack, the prompt the AI got and the answer it gave). Determinism is always checked first WITHOUT corrections, so a correction cannot hide a
 mismatch. A correction is a new record (ticket, target quote, new values, reason, reviewer, sign-off); only signed-off
-corrections are applied, in a second pass that lists the standings they change. A sealed decision (an AI's words and
+corrections are applied (a correction may fix data but never a quote's symbol or identity, the corrected quote must pass
+the feed checks and still come after the seals; others are listed as rejected or unmatched, never applied), in a second pass that lists the standings they change. A sealed decision (an AI's words and
 orders) can never be corrected. Runs are taken in record order; a run that stopped before its standings (a crash) is
 listed as `incomplete` and skipped, but one that has fills or a run_end without standings is refused. A retry of the
 same slot gets its own run_id (`-r2`, ...); an explicit duplicate run_id is refused.
 
-Known limits: until the record is anchored to an outside timestamp, someone able to rewrite the whole file (and re-chain
-it) could drop the last run entirely; and a retry after a crash asks the models again (a second, paid answer, after the
+A run's slot may not be older than the last completed run (a retry of the same slot is allowed); corporate actions are
+checked before any record. Known limits: until the record is anchored to an outside timestamp, someone able to rewrite
+the whole file (and re-chain it) could drop the last run entirely, or forge a malformed-order line (those are not
+re-derived); and a retry after a crash asks the models again (a second, paid answer, after the
 first attempt's seal hashes may already be visible). Whether a retry should reuse the first attempt's sealed decisions is
 a rules question for the owner and the three AIs.
 
@@ -87,7 +91,8 @@ a rules question for the owner and the three AIs.
 
 Read only from the audit record, no API call: spend per AI (the provider's reported cost, else tokens x the configured
 price; unknown stays unknown, never zero), the US$600 cap, an alert at the configured fraction, a projection over the
-remaining schedule and, if it would go over, slots skipped for **all** AIs at once. Uptime: slots, answers, misses by
+remaining schedule (a call is counted when the provider answered, even with an unusable answer, since it is billed) and,
+if it would go over, slots skipped for **all** AIs at once. Uptime: slots, answers, misses by
 reason, longest run of misses, data misses by symbol, refusals by reason.
 
 ## Tests (`tests/`)
