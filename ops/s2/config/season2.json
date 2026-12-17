@@ -355,6 +355,15 @@
       "status": "provisional",
       "source": "build: fail closed when volume is unknown"
     },
+    "liquidity.closing_over_adv": {
+      "value": "partial_fill",
+      "status": "provisional",
+      "options": [
+        "partial_fill",
+        "refuse_uncounted"
+      ],
+      "source": "build (Dec 17, after review): R3 caps an order at 1% of ADV, but refusing and counting an EXIT would trap an AI in a position. Default: a closing order over the cap fills up to the cap and is never counted; the rest can be sold at the next check-in. Needs the three AIs and the owner."
+    },
     "liquidity.option_min_open_interest": {
       "value": 500,
       "status": "agreed",

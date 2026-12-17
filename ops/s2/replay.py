@@ -13,14 +13,15 @@ class ReplayError(Exception):
 
 
 def _runs(records):
-    order, by = [], {}
+    """Split the record into runs by position: each run is the records from one run_start to the next. Grouping by run_id
+    would merge two attempts at the same slot (a retry after a crash) into one run."""
+    runs = []
     for r in records:
-        rid = r['data'].get('run_id') if isinstance(r['data'], dict) else None
         if r['type'] == 'run_start':
-            order.append(rid)
-        if rid is not None:
-            by.setdefault(rid, []).append(r)
-    return order, by
+            runs.append([r])
+        elif runs and isinstance(r['data'], dict) and r['data'].get('run_id') == runs[-1][0]['data']['run_id']:
+            runs[-1].append(r)
+    return runs
 
 
 def corrections(records):
@@ -43,41 +44,66 @@ def _apply_quote_corrections(q, corr):
     return q
 
 
-def replay(records, use_corrections=True):
-    verify(records)
-    corr = corrections(records)
-    applied = corr['applied'] if use_corrections else []
-    order, by = _runs(records)
-    state, out = None, {'runs': 0, 'matches': 0, 'mismatches': [], 'affected': [], 'pending_corrections': corr['pending'],
-                        'corrections_applied': [c['ticket'] for c in applied]}
-    for rid in order:
-        recs = by[rid]
-        start = next(r for r in recs if r['type'] == 'run_start')['data']
+def _replay_runs(records, applied):
+    runs, state = _runs(records), None
+    out = {'runs': 0, 'matches': 0, 'mismatches': [], 'incomplete': [], 'per_run': []}
+    for recs in runs:
+        rid = recs[0]['data']['run_id']
+        start = recs[0]['data']
+        stand_rec = next((r for r in recs if r['type'] == 'standings'), None)
+        if stand_rec is None:
+            # the runner stopped before standings (crash, timeout): it changed no books, so replay skips it and says so
+            out['incomplete'].append({'run_id': rid, 'seq': recs[0]['seq']})
+            continue
         cfg = Config(next(r for r in recs if r['type'] == 'config')['data']['raw'])
         if state is None:
             state = runner.new_state(cfg, start['own_limits'])
         sealed = [(r['data']['decision'], r['data']['seal']) for r in recs if r['type'] == 'decision_sealed']
         pub = next(r for r in recs if r['type'] == 'seals_published')
-        if {d['participant']: h for d, h in sealed} != pub['data']['seals']:
+        if {d['participant']: h for d, h in sealed} != pub['data']['seals'] or len(sealed) != len(pub['data']['seals']):
             raise ReplayError(f'{rid}: published seals differ from the sealed decisions')
-        quotes = {}
+        quotes, used = {}, set()
         for r in recs:
             if r['type'] == 'quote':
                 if r['seq'] < pub['seq'] or utc(r['data']['quote']['fetched_at']) < utc(pub['at']):
                     raise ReplayError(f'{rid}: a quote was recorded before the seals were published')
-                q = r['data']['quote']
-                quotes[q['symbol']] = _apply_quote_corrections(q, applied)
+                raw = r['data']['quote']
+                # never trust derived fields: recompute the mid from bid/ask/last and check the quote's own hash
+                if runner.fills.quote_id({k: v for k, v in raw.items() if k != 'quote_id'}) != raw.get('quote_id') or \
+                        runner.with_mid({k: v for k, v in raw.items() if k not in ('mid', 'quote_id')}).get('mid') != raw.get('mid'):
+                    raise ReplayError(f'{rid}: quote {raw.get("symbol")} does not match its own quote_id or mid')
+                q = _apply_quote_corrections(raw, applied)
+                if q.get('corrected_by'):
+                    used.add(q['corrected_by'])
+                quotes[q['symbol']] = q
         cas = [{k: r['data'][k] for k in ('symbol', 'kind', 'amount')} for r in recs if r['type'] == 'corporate_action' and 'participant' not in r['data']]
         state, events, stand = runner.apply_run(cfg, state, start['slot'], sealed, quotes, cas)
-        rec = next(r for r in recs if r['type'] == 'standings')['data']
+        rec = stand_rec['data']
         out['runs'] += 1
-        if sha(stand) == rec['sha']:
-            out['matches'] += 1
-        else:
-            entry = {'run_id': rid, 'recorded_sha': rec['sha'], 'replayed_sha': sha(stand), 'changes': diff(rec['standings'], stand)}
-            (out['affected'] if applied else out['mismatches']).append(entry)
+        same = sha(stand) == rec['sha']
+        out['matches'] += same
+        if not same:
+            out['mismatches'].append({'run_id': rid, 'recorded_sha': rec['sha'], 'replayed_sha': sha(stand),
+                                      'changes': diff(rec['standings'], stand), 'corrections_in_run': sorted(used)})
         out['final_standings'] = stand
-    out['deterministic'] = not out['mismatches']
+    return out
+
+
+def replay(records, use_corrections=True):
+    """Two passes. The first ignores corrections and must reproduce every recorded run exactly: that is the determinism
+    check, and a signed correction can never hide a mismatch. The second, only when signed corrections exist, applies them
+    and lists the runs whose standings they change."""
+    verify(records)
+    corr = corrections(records)
+    base = _replay_runs(records, [])
+    out = {'runs': base['runs'], 'matches': base['matches'], 'mismatches': base['mismatches'], 'incomplete': base['incomplete'],
+           'deterministic': not base['mismatches'], 'pending_corrections': corr['pending'], 'corrections_applied': [], 'affected': [],
+           'final_standings': base.get('final_standings')}
+    if use_corrections and corr['applied']:
+        fixed = _replay_runs(records, corr['applied'])
+        out['corrections_applied'] = [c['ticket'] for c in corr['applied']]
+        out['affected'] = fixed['mismatches']
+        out['final_standings'] = fixed.get('final_standings')
     return out
 
 

@@ -26,6 +26,10 @@ class LiveNotReady(Exception):
     pass
 
 
+class DuplicateRun(Exception):
+    pass
+
+
 def new_state(cfg, own_limits=None):
     start = cfg.get('book.start_cash')
     divs = sorted(cfg.get('divisions'))
@@ -59,11 +63,11 @@ def benchmark_orders(cfg, state, run_id):
     out = {}
     for pid, key in ((BENCH_INDEX, 'index'), (BENCH_6040, 'sixty_forty')):
         b = state['books'][pid]['benchmark']
-        if not b['positions'] and not b.get('initialized'):
-            out[pid] = [{'division': 'benchmark', 'action': 'buy', 'symbol': s, 'amount': round(w * b['start'] * 0.995, 2),
-                         'trigger': 'benchmark', 'reason': f'{key} buy and hold'} for s, w in sorted(bm[key]['weights'].items())]
-        else:
-            out[pid] = []
+        # buy-and-hold: until EVERY leg is held, keep ordering the legs still missing (a leg can miss on a data gap)
+        out[pid] = [] if b.get('initialized') else [
+            {'division': 'benchmark', 'action': 'buy', 'symbol': s, 'amount': round(w * b['start'] * 0.995, 2),
+             'trigger': 'benchmark', 'reason': f'{key} buy and hold'}
+            for s, w in sorted(bm[key]['weights'].items()) if s not in b['positions']]
     r = bm['random']
     orders = []
     for div in sorted(cfg.get('divisions')):
@@ -118,10 +122,13 @@ def apply_run(cfg, state, slot, sealed, quotes, corporate_actions=()):
             marks = {s: quotes[s]['mid'] for s in quotes if quotes[s].get('mid') is not None}
             nb, res = fills.execute(bk, o, q, sealed_at, fill_at, R, own, marks)
             st['books'][pid][o['division']] = nb
-            if pid in (BENCH_INDEX, BENCH_6040) and res['status'] == 'filled':
-                st['books'][pid]['benchmark']['initialized'] = True
             events.append({'kind': 'fill' if res['status'] == 'filled' else 'refusal', 'participant': pid, 'order_index': i,
                            'seal': seal_hash, 'order': o, **res})
+    bm = cfg.get('benchmarks')
+    for pid, key in ((BENCH_INDEX, 'index'), (BENCH_6040, 'sixty_forty')):
+        b = st['books'][pid]['benchmark']
+        if not b.get('initialized') and all(s in b['positions'] for s in bm[key]['weights']):
+            b['initialized'] = True
     marks = {s: q['mid'] for s, q in quotes.items() if q.get('mid') is not None}
     for pid in sorted(st['books']):
         for div in sorted(st['books'][pid]):
@@ -151,10 +158,23 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
         raise ValueError('mode must be dry_run or live')
     if mode == 'live':
         cfg.assert_final()                                    # fail closed: no live run on proposals
-        if transport is participants.urllib_transport and getattr(quote_source, 'fixture', False):
-            raise LiveNotReady('live mode with fixture quotes')
+        from . import readiness                               # (imported here: readiness imports this module)
+        rep = readiness.check(cfg, run_dry=False)             # the same gates as `cli.py live`: feeds, scheduler, anchoring, ...
+        if not rep['ready_for_live']:
+            raise LiveNotReady('not ready: ' + ', '.join(i['id'] for i in rep['items'] if i['blocking'] and not i['ok']))
+        if getattr(quote_source, 'fixture', False) or not callable(transport) or transport is not participants.urllib_transport:
+            raise LiveNotReady('live mode needs the real model transport and a live quote source')
     slot = utc(slot)
-    run_id = run_id or f's2-{iso(slot)}'
+    used = {r['data'].get('run_id') for r in audit.records if r['type'] == 'run_start'}
+    if run_id is not None:
+        if run_id in used:
+            raise DuplicateRun(f'run_id {run_id} is already in the audit record')
+    else:   # a retry of the same slot (e.g. after a crash) gets its own id: -r2, -r3, ...
+        base, n = f's2-{iso(slot)}', 1
+        run_id = base
+        while run_id in used:
+            n += 1
+            run_id = f'{base}-r{n}'
     label = cfg.label()
     audit.append('run_start', clock(), {'run_id': run_id, 'slot': iso(slot), 'mode': mode, 'label': label,
                                        'own_limits': state['own_limits'], 'provisional_output': not label['final']})

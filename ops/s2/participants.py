@@ -5,6 +5,7 @@ Network use is injected: `transport(url, headers, body, timeout) -> dict` raises
 urllib_transport() is the only real one and the runner gives it out only in live mode. API keys are read from the environment
 at call time, never logged, never stored in the audit record.
 """
+import http.client
 import json
 import os
 import time
@@ -39,6 +40,10 @@ def urllib_transport(url, headers, body, timeout):
         raise TransportError('timeout') from None
     except urllib.error.URLError as e:
         raise TransportError('network', str(e.reason)) from None
+    except (http.client.HTTPException, ConnectionError, OSError) as e:   # e.g. RemoteDisconnected, ConnectionResetError
+        raise TransportError('network', type(e).__name__) from None
+    except (ValueError, UnicodeDecodeError) as e:                         # body was not JSON
+        raise TransportError('bad_body', type(e).__name__) from None
 
 
 # ---- request builders and reply readers, one per provider; each returns (url, headers, body) / Reply dict ----
@@ -158,7 +163,18 @@ def ask(p, system, user, transport, cc, keys=None, clock=time.monotonic):
             if e.code in RETRYABLE:
                 continue
             raise ModelMiss('http_error', str(e.code)) from None
-        r = read(j)
+        except Exception as e:   # any other failure of the transport is one AI's miss, never the whole check-in
+            raise ModelMiss('network', type(e).__name__) from None
+        try:
+            if not isinstance(j, dict):
+                raise TypeError('reply is not a JSON object')
+            r = read(j)
+            if not isinstance(r.get('text'), str):
+                raise TypeError('reply text is not a string')
+        except ModelMiss:
+            raise
+        except Exception as e:   # malformed reply (error body with HTTP 200, missing fields): a miss with a reason
+            raise ModelMiss('bad_reply', f'{type(e).__name__}: {str(e)[:200]}') from None
         if not reported_ok(p, r['reported_model']):
             raise ModelMiss('model_mismatch', f'asked {p["model_id"]}, answered by {r["reported_model"]}', r['reported_model'])
         r.update(attempts=attempts, latency_s=round(clock() - t0, 3))

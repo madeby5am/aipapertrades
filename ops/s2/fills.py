@@ -18,7 +18,7 @@ def rules(cfg):
             'house': cfg.get('fills.house_cost_rate'), 'large_etfs': set(cfg.get('fills.large_us_etfs')),
             'major_crypto': set(cfg.get('fills.major_crypto')), 'commission': cfg.get('fills.commission'),
             'delayed': cfg.get('fills.delayed_feed'), 'adv_frac': cfg.get('liquidity.max_adv_fraction'),
-            'on_missing_adv': cfg.get('liquidity.on_missing_adv'), 'opt_oi': cfg.get('liquidity.option_min_open_interest'),
+            'on_missing_adv': cfg.get('liquidity.on_missing_adv'), 'closing_over_adv': cfg.get('liquidity.closing_over_adv'), 'opt_oi': cfg.get('liquidity.option_min_open_interest'),
             'opt_spread': cfg.get('liquidity.option_max_spread_of_mid'), 'opt_frac': cfg.get('liquidity.option_max_contracts_fraction'),
             'divisions': cfg.get('divisions')}
 
@@ -93,6 +93,7 @@ def execute(book, order, quote, sealed_at, fill_at, R, own_limits=None, marks=No
     if n <= 0:
         return _refuse(book, 'too_small')
     notional = n * px * mult
+    partial = None
     # ---- liquidity (R3) ----
     if cls == 'option':
         oi, vol = quote.get('open_interest'), quote.get('volume')
@@ -110,7 +111,16 @@ def execute(book, order, quote, sealed_at, fill_at, R, own_limits=None, marks=No
             if R['on_missing_adv'] == 'refuse':
                 return _refuse(book, 'liquidity_unknown')
         elif notional > R['adv_frac'] * adv:
-            return _refuse(book, 'liquidity_over_adv', counted=True)
+            if act in OPENING:
+                return _refuse(book, 'liquidity_over_adv', counted=True)
+            # an exit is never counted against the AI; by default it fills up to the cap (rest at a later check-in)
+            if R['closing_over_adv'] != 'partial_fill':
+                return _refuse(book, 'liquidity_over_adv', counted=False)
+            partial = {'requested_qty': n}
+            n = qty(R['adv_frac'] * adv / (px * mult))
+            if n <= 0:
+                return _refuse(book, 'too_small')
+            notional = n * px * mult
     com = R['commission'].get('option_per_contract', 0) * n if cls == 'option' else R['commission'].get(cls, 0) * notional
     # ---- apply on a copy, then the post-trade risk check for opening orders ----
     b = copy.deepcopy(book)
@@ -146,4 +156,5 @@ def execute(book, order, quote, sealed_at, fill_at, R, own_limits=None, marks=No
     return b, {'status': 'filled', 'division': div, 'symbol': sym, 'action': act, 'qty': n, 'price': round(px, 8), 'mid': round(mid, 8),
                'price_basis': basis, 'notional': money(notional), 'spread_cost': money(spread_cost), 'commission': money(com),
                'cost': money(spread_cost + com), 'quote_id': quote_id(quote), 'quote_time': iso(qt), 'quote_source': quote.get('source'),
-               'sealed_at': iso(sealed_at), 'fill_at': iso(fill_at), 'trigger': order.get('trigger'), 'reason': order.get('reason')}
+               'sealed_at': iso(sealed_at), 'fill_at': iso(fill_at), 'trigger': order.get('trigger'), 'reason': order.get('reason'),
+               **({'partial': True, 'requested_qty': partial['requested_qty'], 'partial_reason': 'liquidity_over_adv'} if partial else {})}

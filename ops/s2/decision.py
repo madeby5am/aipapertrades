@@ -5,6 +5,7 @@ to the audit record and published before any post-decision quote is fetched. Fil
 checks the hash again, so an order cannot be changed, added or back-dated after the seal.
 """
 import json
+import math
 import re
 
 from .canon import iso, sha, utc
@@ -14,6 +15,14 @@ ACTIONS = ('buy', 'sell', 'short', 'cover')
 
 class SealError(Exception):
     pass
+
+
+MAX_AMOUNT = 1e12   # far above any book; anything larger is a malformed answer, not an order
+
+
+def _num(v):
+    """A real, finite JSON number: not a bool (True is an int in Python), not NaN or Infinity (json.loads accepts both)."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _json_object(text):
@@ -40,7 +49,7 @@ def parse(text, cfg):
     divs = set(cfg.get('divisions'))
     max_orders, max_reason = cfg.get('decisions.max_orders'), cfg.get('decisions.reason_max_chars')
     orders, rejected = [], []
-    for i, o in enumerate(j['orders']):
+    for i, o in enumerate(j['orders']):   # every order is checked on its own; a bad one never stops the others
         why = None
         if not isinstance(o, dict):
             why = 'not an object'
@@ -52,12 +61,13 @@ def parse(text, cfg):
             why = 'unknown action'
         elif not isinstance(o.get('symbol'), str) or not re.fullmatch(r'[A-Z0-9.\-=^]{1,25}', o['symbol'].strip().upper()):
             why = 'bad symbol'
-        elif o['action'] in ('buy', 'short') and not (isinstance(o.get('amount'), (int, float)) and o['amount'] > 0):
-            why = 'buy/short needs a positive amount'
-        elif o['action'] in ('sell', 'cover') and not (isinstance(o.get('fraction'), (int, float)) and 0 < o['fraction'] <= 1):
+        elif o['action'] in ('buy', 'short') and not (_num(o.get('amount')) and 0 < o['amount'] <= MAX_AMOUNT):
+            why = 'buy/short needs a positive, finite amount'
+        elif o['action'] in ('sell', 'cover') and not (_num(o.get('fraction')) and 0 < o['fraction'] <= 1):
             why = 'sell/cover needs a fraction in (0, 1]'
         if why:
-            rejected.append({'index': i, 'order': o if isinstance(o, dict) else str(o)[:200], 'why': why})
+            # stored as text: a rejected order can hold values (Infinity, NaN) that the canonical record format refuses
+            rejected.append({'index': i, 'order_text': json.dumps(o, default=str, sort_keys=True)[:300], 'why': why})
             continue
         n = {'division': o['division'], 'action': o['action'], 'symbol': o['symbol'].strip().upper(),
              'trigger': str(o.get('trigger') or 'none')[:40], 'reason': str(o.get('reason') or '')[:max_reason]}

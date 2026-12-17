@@ -111,6 +111,12 @@ class TestReplayDetectsChanges(unittest.TestCase):
         recs = json.loads(json.dumps(self.audit.records))
         q = next(r for r in recs if r['type'] == 'quote' and r['data']['quote']['symbol'] == 'BTC-USD')
         q['data']['quote']['last'] = 50000.0
+        with self.assertRaises(replay.ReplayError):          # the quote no longer matches its own hash and mid
+            replay.replay(self.rechain(json.loads(json.dumps(recs))))
+        # a forger who also recomputes mid and quote_id is still caught: the standings no longer match
+        qq = q['data']['quote']
+        qq['mid'] = runner.with_mid({k: v for k, v in qq.items() if k not in ('mid', 'quote_id')})['mid']
+        qq['quote_id'] = runner.fills.quote_id({k: v for k, v in qq.items() if k != 'quote_id'})
         rp = replay.replay(self.rechain(recs))
         self.assertFalse(rp['deterministic'])
         self.assertTrue(rp['mismatches'][0]['changes'])

@@ -1,0 +1,288 @@
+"""Regression tests for the Dec 17 review findings (each test first failed, or crashed, on commit c19b613). Offline."""
+import http.client
+import json
+import unittest
+import urllib.request
+from unittest import mock
+
+from s2.tests.helpers import cfg, scn, tmp
+from s2 import book as B
+from s2 import decision, fills, participants, replay, runner, scenario
+from s2.audit import AuditLog
+from s2.config import Config
+from s2.datapack import build_pack
+from s2.fakes import FakeClock, FakeTransport, FixtureQuotes
+
+EMPTY = '{"orders": []}'
+
+
+def final_cfg():
+    raw = json.loads(json.dumps(cfg().raw))
+    for e in raw['entries'].values():
+        e['status'] = 'decided'
+        if e['value'] is None:
+            e['value'] = e.get('options', ['x'])[0]
+    raw['frozen'] = True
+    return Config(raw)
+
+
+def slot_run(c, state, audit, replies, slot_index=0, quotes=None, transport=None, run_id=None, quote_source=None):
+    s = scn()['slots'][slot_index]
+    clock = FakeClock(s['slot'])
+    tr = transport or FakeTransport(c.participants(), replies)
+    qs = quote_source or FixtureQuotes(quotes if quotes is not None else s['quotes'], clock)
+    new, stand = runner.run_checkin(c, state, s['slot'], audit, mode='dry_run', transport=tr, quote_source=qs,
+                                    pack=build_pack(s['pack']['as_of'], s['pack']['quotes'], s['pack']['news']), clock=clock,
+                                    keys=scenario.DRY_KEYS, run_id=run_id)
+    return new, stand, tr
+
+
+class TestMalformedNumbers(unittest.TestCase):
+    """Finding 1: Infinity, NaN and booleans in an AI's answer."""
+    BAD = ['Infinity', '-Infinity', 'NaN', 'true', 'false', '1e13', '"100"', 'null', '0', '-5']
+
+    def test_amount_and_fraction_must_be_real_finite_numbers(self):
+        for v in self.BAD:
+            for act, key in (('buy', 'amount'), ('short', 'amount'), ('sell', 'fraction'), ('cover', 'fraction')):
+                txt = '{"orders": [{"division": "standard", "action": "%s", "symbol": "SPY", "%s": %s}]}' % (act, key, v)
+                orders, rej, _ = decision.parse(txt, cfg())
+                self.assertEqual((orders, len(rej)), ([], 1), f'{act} {key}={v}')
+        orders, rej, _ = decision.parse('{"orders": [{"division": "standard", "action": "buy", "symbol": "SPY", "amount": 1000}]}', cfg())
+        self.assertEqual((len(orders), rej), (1, []))
+
+    def test_an_infinite_amount_no_longer_crashes_the_check_in(self):
+        bad = '{"orders": [{"division": "strict", "action": "buy", "symbol": "SPY", "amount": Infinity},' \
+              '{"division": "strict", "action": "buy", "symbol": "SPY", "amount": true},' \
+              '{"division": "strict", "action": "buy", "symbol": "SPY", "amount": 5000}]}'
+        c = cfg()
+        audit = AuditLog(tmp())
+        new, _, _ = slot_run(c, runner.new_state(c), audit, {'claude': [{'text': bad}], 'gemini': [{'text': EMPTY}], 'chatgpt': [{'text': EMPTY}]})
+        rej = [r['data'] for r in audit.of('refusal') if r['data']['reason'] == 'invalid_order']
+        self.assertEqual(len(rej), 2)
+        fills_ = [r['data'] for r in audit.of('fill') if r['data']['participant'] == 'claude']
+        self.assertEqual([(f['symbol'], f['notional'] <= 5000.0) for f in fills_], [('SPY', True)])
+        self.assertTrue(replay.replay(audit.records)['deterministic'])
+
+
+class TestMalformedReplies(unittest.TestCase):
+    """Finding 2: a malformed provider reply or a network failure is one AI's miss, not a crashed check-in."""
+    KEYS = {'ANTHROPIC_API_KEY': 'k', 'GEMINI_API_KEY': 'k', 'OPENAI_API_KEY': 'k', 'OPENROUTER_API_KEY': 'k'}
+
+    def setUp(self):
+        self.c = cfg()
+        self.cc = participants.call_cfg(self.c)
+        self.ps = {p['id']: p for p in self.c.participants()}
+
+    def miss(self, p, body=None, exc=None):
+        def tr(url, h, b, t):
+            if exc:
+                raise exc
+            return body
+        with self.assertRaises(participants.ModelMiss) as e:
+            participants.ask(p, 's', 'u', tr, self.cc, keys=self.KEYS)
+        return e.exception.reason
+
+    def test_malformed_bodies(self):
+        router = dict(self.ps['chatgpt'], provider='openrouter', model_id='openai/gpt-5.4', accept_reported=['openai/gpt-5.4'], key_env='OPENROUTER_API_KEY')
+        self.assertEqual(self.miss(router, {'error': {'message': 'out of credit'}}), 'bad_reply')
+        self.assertEqual(self.miss(self.ps['gemini'], {'error': {'code': 400}}), 'refusal')          # no candidates
+        self.assertEqual(self.miss(self.ps['gemini'], {'candidates': 'x'}), 'bad_reply')
+        self.assertEqual(self.miss(self.ps['claude'], [1, 2]), 'bad_reply')
+        self.assertEqual(self.miss(self.ps['claude'], {'model': 'claude-opus-5-5', 'content': 5}), 'bad_reply')
+        self.assertEqual(self.miss(self.ps['chatgpt'], {'model': 'gpt-5.4', 'output': [{'content': [{'type': 'output_text', 'text': None}]}]}),
+                         'bad_reply')
+
+    def test_unexpected_transport_exceptions(self):
+        self.assertEqual(self.miss(self.ps['claude'], exc=ConnectionResetError()), 'network')
+        self.assertEqual(self.miss(self.ps['claude'], exc=http.client.RemoteDisconnected('x')), 'network')
+
+    def test_urllib_transport_maps_errors(self):
+        class Body:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return b'<html>not json</html>'
+        with mock.patch.object(urllib.request, 'urlopen', return_value=Body()):
+            with self.assertRaises(participants.TransportError) as e:
+                participants.urllib_transport('https://example.invalid', {}, {}, 1)
+            self.assertEqual(e.exception.code, 'bad_body')
+        with mock.patch.object(urllib.request, 'urlopen', side_effect=http.client.RemoteDisconnected('gone')):
+            with self.assertRaises(participants.TransportError) as e:
+                participants.urllib_transport('https://example.invalid', {}, {}, 1)
+            self.assertEqual(e.exception.code, 'network')
+
+    def test_one_bad_reply_does_not_stop_the_others(self):
+        good = '{"orders": [{"division": "standard", "action": "buy", "symbol": "NVDA", "amount": 1000}]}'
+
+        class Tr(FakeTransport):
+            def __call__(self, url, headers, body, timeout):
+                if 'gemini' in url:
+                    self.calls.append({'participant': 'gemini', 'model': 'gemini-test-pinned'})
+                    return {'error': 'boom'} if False else {'candidates': [{'content': 7}]}
+                return super().__call__(url, headers, body, timeout)
+        c = cfg()
+        audit = AuditLog(tmp())
+        tr = Tr(c.participants(), {'claude': [{'text': good}], 'chatgpt': [{'text': good}]})
+        slot_run(c, runner.new_state(c), audit, None, transport=tr)
+        st = {r['data']['decision']['participant']: r['data']['status'] for r in audit.of('decision_sealed')}
+        self.assertEqual((st['claude'], st['chatgpt'], st['gemini']), ('answered', 'answered', 'bad_reply'))
+        self.assertEqual(len(audit.of('standings')), 1)
+        self.assertEqual({r['data']['participant'] for r in audit.of('fill') if not r['data']['participant'].startswith('bench')}, {'claude', 'chatgpt'})
+
+
+class TestReplayWithCorrections(unittest.TestCase):
+    """Finding 3: a signed correction must not hide a real mismatch elsewhere."""
+
+    def test_tamper_is_still_caught_when_a_correction_exists(self):
+        _, _, audit, _ = scenario.run(scn(), tmp())
+        recs = json.loads(json.dumps(audit.records))
+        q1 = next(r for r in recs if r['type'] == 'quote' and r['data']['quote']['symbol'] == 'BTC-USD')['data']['quote']
+        run2 = recs[[r['type'] for r in recs].index('run_start', 1)]['data']['run_id']
+        q2 = next(r for r in recs if r['type'] == 'quote' and r['data']['run_id'] == run2 and r['data']['quote']['symbol'] == 'QQQ')
+        q2['data']['quote']['bid'] = 400.0          # tamper with run 2 ...
+        q2['data']['quote']['ask'] = 400.1
+        prev = '0' * 64
+        for r in recs:
+            r['prev'] = prev
+            r['hash'] = replay.sha({k: r[k] for k in ('seq', 'type', 'at', 'data', 'prev')})
+            prev = r['hash']
+        path = tmp()
+        with open(path, 'w') as f:
+            f.writelines(json.dumps(r) + '\n' for r in recs)
+        log = AuditLog(path)                        # ... and add a signed correction on run 1
+        log.append('correction', '2027-02-09T00:00:00Z', replay.correction('C-9', {'type': 'quote', 'quote_id': q1['quote_id']},
+                                                                           {'last': 94000.0}, 'tick', reviewer='TEST', signed_off=True))
+        with self.assertRaisesRegex(replay.ReplayError, 'QQQ does not match its own quote_id'):
+            replay.replay(log.records)     # the edited quote no longer matches its own hash, correction or not
+
+    def test_a_correction_alone_keeps_the_record_deterministic(self):
+        _, _, audit, _ = scenario.run(scn(), tmp())
+        q = next(r for r in audit.records if r['type'] == 'quote' and r['data']['quote']['symbol'] == 'BTC-USD')['data']['quote']
+        audit.append('correction', '2027-02-09T00:00:00Z', replay.correction('C-1', {'type': 'quote', 'quote_id': q['quote_id']},
+                                                                             {'last': 90000.0}, 'tick', reviewer='TEST', signed_off=True))
+        rp = replay.replay(audit.records)
+        self.assertTrue(rp['deterministic'])
+        # run 1 buys and marks BTC at the same corrected quote, so its equity is unchanged; run 2 marks the larger position
+        self.assertEqual([a['run_id'] for a in rp['affected']], ['s2-2027-02-08T15:30:00Z'])
+        self.assertIn(('claude', 'equity'), {(c['participant'], c['field']) for c in rp['affected'][0]['changes']})
+
+
+class TestBenchmarkLegs(unittest.TestCase):
+    """Finding 4: a 60/40 leg that misses on the first run is bought later; the benchmark is not stuck half in cash."""
+
+    def test_missing_leg_is_bought_at_the_next_run(self):
+        c = cfg()
+        audit = AuditLog(tmp())
+        hold = {pid: [{'text': EMPTY}] * 2 for pid in ('claude', 'gemini', 'chatgpt')}
+        q0 = {k: v for k, v in scn()['slots'][0]['quotes'].items() if k != 'AGG'}
+        st, _, tr = slot_run(c, runner.new_state(c), audit, hold, 0, quotes=q0)
+        b = st['books'][runner.BENCH_6040]['benchmark']
+        self.assertEqual((sorted(b['positions']), b.get('initialized')), (['SPY'], None))
+        st, _, _ = slot_run(c, st, audit, None, 1, transport=tr)
+        b = st['books'][runner.BENCH_6040]['benchmark']
+        self.assertEqual((sorted(b['positions']), b.get('initialized')), (['AGG', 'SPY'], True))
+        agg = b['positions']['AGG']['qty'] * b['positions']['AGG']['mark'] / B.value(b)
+        self.assertGreater(agg, 0.38)
+        self.assertTrue(replay.replay(audit.records)['deterministic'])
+
+
+class TestClosingOverADV(unittest.TestCase):
+    """Finding 5: an exit above 1% of ADV is never counted against the AI, and by default fills up to the cap."""
+
+    def setUp(self):
+        self.R = runner.fill_rules(cfg())
+        self.b = B.new_book(100000)
+        self.b['positions']['MID'] = {'qty': 1000.0, 'avg': 20.0, 'mark': 20.0, 'asset_class': 'stock'}
+        self.b['cash'] = 80000.0
+
+    def q(self, adv):
+        return {'symbol': 'MID', 'asset_class': 'stock', 'last': 20.0, 'bid': 19.99, 'ask': 20.01, 'quote_time': '2027-02-08T14:35:40Z',
+                'fetched_at': '2027-02-08T14:35:42Z', 'source': 't', 'adv_usd': adv}
+
+    def test_partial_exit_not_counted(self):
+        o = {'division': 'standard', 'action': 'sell', 'symbol': 'MID', 'fraction': 1.0}
+        b, r = fills.execute(self.b, o, self.q(1_000_000), '2027-02-08T14:35:03Z', '2027-02-08T14:35:42Z', self.R)
+        self.assertEqual((r['status'], r['partial'], r['requested_qty']), ('filled', True, 1000.0))
+        self.assertLessEqual(r['notional'], 10000.0)
+        self.assertEqual(b['refused_attempts'], 0)
+        self.assertGreater(b['positions']['MID']['qty'], 0)          # the rest can be sold at a later check-in
+
+    def test_refuse_uncounted_option_and_opening_still_counted(self):
+        R = dict(self.R, closing_over_adv='refuse_uncounted')
+        o = {'division': 'standard', 'action': 'sell', 'symbol': 'MID', 'fraction': 1.0}
+        b, r = fills.execute(self.b, o, self.q(1_000_000), '2027-02-08T14:35:03Z', '2027-02-08T14:35:42Z', R)
+        self.assertEqual((r['reason'], r['counted'], b['refused_attempts']), ('liquidity_over_adv', False, 0))
+        b, r = fills.execute(self.b, {**o, 'action': 'buy', 'amount': 15000}, self.q(1_000_000), '2027-02-08T14:35:03Z', '2027-02-08T14:35:42Z', self.R)
+        self.assertEqual((r['reason'], r['counted']), ('liquidity_over_adv', True))
+
+    def test_the_rule_is_labelled_provisional(self):
+        self.assertEqual(Config.load().status('liquidity.closing_over_adv'), 'provisional')
+
+
+class TestLiveGates(unittest.TestCase):
+    """Finding 6: live mode checks the readiness gates itself, even with final rules, before any record or call."""
+
+    def test_final_rules_alone_do_not_open_live_mode(self):
+        c = final_cfg()
+        c.assert_final()
+        tr = FakeTransport(c.participants(), {})
+        audit = AuditLog(tmp())
+        s = scn()['slots'][0]
+        with self.assertRaises(runner.LiveNotReady) as e:
+            runner.run_checkin(c, runner.new_state(c), s['slot'], audit, mode='live', transport=tr, quote_source=FixtureQuotes({}),
+                               pack=build_pack(s['pack']['as_of']), clock=FakeClock(s['slot']))
+        self.assertIn('live_feeds', str(e.exception))
+        self.assertEqual((tr.calls, audit.records), ([], []))
+
+    def test_even_with_every_gate_open_fakes_are_refused(self):
+        c = final_cfg()
+        ok = {'ready_for_live': True, 'items': []}
+        tr = FakeTransport(c.participants(), {})
+        with mock.patch('s2.readiness.check', return_value=ok):
+            with self.assertRaises(runner.LiveNotReady):
+                runner.run_checkin(c, runner.new_state(c), '2027-02-08T14:35:00Z', AuditLog(tmp()), mode='live', transport=tr,
+                                   quote_source=FixtureQuotes({}), pack=None, clock=FakeClock('2027-02-08T14:35:00Z'))
+        self.assertEqual(tr.calls, [])
+
+
+class TestRunIds(unittest.TestCase):
+    """Finding 7: a retry of the same slot gets its own run_id; replay skips the interrupted attempt and still matches."""
+
+    def test_retry_after_a_crash(self):
+        c = cfg()
+        audit = AuditLog(tmp())
+        hold = {pid: [{'text': EMPTY}] * 2 for pid in ('claude', 'gemini', 'chatgpt')}
+
+        class Broken:
+            fixture = True
+
+            def get(self, *a):
+                raise RuntimeError('feed down')
+        st0 = runner.new_state(c)
+        with self.assertRaises(RuntimeError):
+            slot_run(c, st0, audit, hold, quote_source=Broken())
+        tr = FakeTransport(c.participants(), {k: v[1:] for k, v in hold.items()})
+        st, _, _ = slot_run(c, st0, audit, None, transport=tr)
+        ids = [r['data']['run_id'] for r in audit.of('run_start')]
+        self.assertEqual(ids, ['s2-2027-02-08T14:35:00Z', 's2-2027-02-08T14:35:00Z-r2'])
+        rp = replay.replay(audit.records)
+        self.assertEqual((rp['runs'], rp['matches'], rp['deterministic'], [i['run_id'] for i in rp['incomplete']]),
+                         (1, 1, True, ['s2-2027-02-08T14:35:00Z']))
+
+    def test_explicit_duplicate_run_id_is_refused(self):
+        c = cfg()
+        audit = AuditLog(tmp())
+        hold = {pid: [{'text': EMPTY}] * 2 for pid in ('claude', 'gemini', 'chatgpt')}
+        st, _, tr = slot_run(c, runner.new_state(c), audit, hold, run_id='R1')
+        n = len(audit.records)
+        with self.assertRaises(runner.DuplicateRun):
+            slot_run(c, st, audit, None, transport=tr, run_id='R1')
+        self.assertEqual(len(audit.records), n)
+
+
+if __name__ == '__main__':
+    unittest.main()
