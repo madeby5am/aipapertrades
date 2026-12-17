@@ -46,6 +46,11 @@
    "value": "season1_loss_rule",
    "status": "provisional",
    "source": "TEST fixture"
+  },
+  "schedule.shanghai_open_days": {
+   "value": "et_weekday_evenings",
+   "status": "provisional",
+   "source": "TEST fixture"
   }
  },
  "own_limits": {

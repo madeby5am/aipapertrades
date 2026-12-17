@@ -4,6 +4,7 @@ from collections import Counter
 
 from . import schedule
 from .canon import utc
+from .config import Undecided
 
 
 def call_cost(cfg, rec):
@@ -36,6 +37,7 @@ def budget_status(cfg, records, slot=None):
     by, unknown = spend(cfg, records)
     spent = sum(by.values())
     runs = len([r for r in records if r['type'] == 'run_start'])
+    done = len([r for r in records if r['type'] == 'run_end'])      # completed runs: the ones the spend so far paid for
     out = {'cap_usd': cap, 'spent_known_usd': round(spent, 4), 'by_participant': by, 'unknown_cost_calls': unknown,
            'fraction': round(spent / cap, 4) if cap else None, 'runs_so_far': runs, 'action': 'ok'}
     if spent >= cap:
@@ -43,21 +45,25 @@ def budget_status(cfg, records, slot=None):
         return out
     if spent >= alert * cap:
         out['action'] = 'alert'
-    if slot is not None and runs and spent > 0 and cfg.get('budget.over_cap_action') == 'cut_checkins_equally':
+    out['projection'] = 'not_needed'
+    if slot is not None and done and spent > 0 and cfg.get('budget.over_cap_action') == 'cut_checkins_equally':
         cnt = schedule.slot_count(cfg)
         try:
             remaining = len([t for t in schedule.season_slots(cfg) if t > utc(slot)])
-        except Exception:
+            out['projection'] = 'ok'
+        except Undecided as e:   # said out loud: without a complete schedule there is no forecast and no equal cut
             remaining = None
+            out['projection'] = 'unavailable'
+            out['projection_why'] = str(e)
         if remaining is not None:
-            per_run = spent / runs
+            per_run = spent / done
             projected = spent + per_run * remaining
             out.update(projected_usd=round(projected, 2), remaining_slots=remaining, slot_count_complete=cnt['complete'])
             if projected > cap:
                 keep = max(0.0, (cap - spent) / (per_run * remaining))
                 out['keep_ratio'] = round(keep, 4)
                 # skip slots evenly, for all AIs at once: deterministic in the number of runs so far
-                if int((runs + 1) * keep) == int(runs * keep):
+                if int((done + 1) * keep) == int(done * keep):
                     out['action'] = 'cut_this_slot'
     return out
 
@@ -99,8 +105,14 @@ def uptime(records):
                 u['max_streak'] = max(u['max_streak'], u['streak'])
     data_misses = Counter(r['data'].get('symbol') for r in records if r['type'] == 'miss' and r['data'].get('reason') == 'no_quote')
     refused = Counter((r['data'].get('participant'), r['data'].get('reason')) for r in records if r['type'] == 'refusal')
+    # the public count of refused attempts (R5): only counted refusals, per book; equals the books' refused_attempts
+    counted = Counter((r['data'].get('participant'), r['data'].get('division') or (r['data'].get('order') or {}).get('division'))
+                      for r in records if r['type'] == 'refusal' and r['data'].get('counted'))
+    invalid = Counter(r['data'].get('participant') for r in records if r['type'] == 'refusal' and r['data'].get('reason') == 'invalid_order')
     return {'participants': {k: {'slots': v['slots'], 'answered': v['answered'], 'success_rate': round(v['answered'] / v['slots'], 4) if v['slots'] else None,
                                  'misses': dict(v['misses']), 'max_consecutive_misses': v['max_streak'], 'current_streak': v['streak']}
                              for k, v in sorted(per.items())},
             'data_misses_by_symbol': dict(data_misses),
-            'refusals': {f'{p}:{why}': n for (p, why), n in sorted(refused.items(), key=lambda x: (str(x[0][0]), x[0][1]))}}
+            'refusals': {f'{p}:{why}': n for (p, why), n in sorted(refused.items(), key=lambda x: (str(x[0][0]), x[0][1]))},
+            'counted_refused_attempts': {f'{p}:{d}': n for (p, d), n in sorted(counted.items(), key=lambda x: (str(x[0][0]), str(x[0][1])))},
+            'invalid_orders': dict(sorted(invalid.items()))}

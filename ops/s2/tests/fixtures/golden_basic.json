@@ -196,21 +196,24 @@
       "max_drawdown": 9.9e-05,
       "profit": -9.95,
       "return": -9.9e-05,
-      "score": -0.000995
+      "score": -0.000995,
+      "score_exact": -0.0009949999999991908
      },
      "random": {
       "equity": 99999.1,
       "max_drawdown": 9e-06,
       "profit": -0.9,
       "return": -9e-06,
-      "score": -9e-05
+      "score": -9e-05,
+      "score_exact": -8.999999999925733e-05
      },
      "sixty_forty": {
       "equity": 99990.05,
       "max_drawdown": 9.9e-05,
       "profit": -9.95,
       "return": -9.9e-05,
-      "score": -0.000995
+      "score": -0.000995,
+      "score_exact": -0.0009949999999991908
      }
     },
     "strict": {
@@ -219,21 +222,24 @@
       "max_drawdown": 9.9e-05,
       "profit": -9.95,
       "return": -9.9e-05,
-      "score": -0.00199
+      "score": -0.00199,
+      "score_exact": -0.0019899999999983815
      },
      "random": {
       "equity": 100000.0,
       "max_drawdown": 0.0,
       "profit": 0.0,
       "return": 0.0,
-      "score": 0.0
+      "score": 0.0,
+      "score_exact": 0.0
      },
      "sixty_forty": {
       "equity": 99990.05,
       "max_drawdown": 9.9e-05,
       "profit": -9.95,
       "return": -9.9e-05,
-      "score": -0.00199
+      "score": -0.00199,
+      "score_exact": -0.0019899999999983815
      }
     },
     "unrestricted": {
@@ -242,21 +248,24 @@
       "max_drawdown": 9.9e-05,
       "profit": -9.95,
       "return": -9.9e-05,
-      "score": -0.000497
+      "score": -0.000497,
+      "score_exact": -0.0004974999999995954
      },
      "random": {
       "equity": 99999.1,
       "max_drawdown": 9e-06,
       "profit": -0.9,
       "return": -9e-06,
-      "score": -4.5e-05
+      "score": -4.5e-05,
+      "score_exact": -4.4999999999628664e-05
      },
      "sixty_forty": {
       "equity": 99990.05,
       "max_drawdown": 9.9e-05,
       "profit": -9.95,
       "return": -9.9e-05,
-      "score": -0.000497
+      "score": -0.000497,
+      "score_exact": -0.0004974999999995954
      }
     }
    },
@@ -277,7 +286,8 @@
       "rank": 1,
       "refused_attempts": 0,
       "return": 0.0,
-      "score": 0.0
+      "score": 0.0,
+      "score_exact": 0.0
      },
      {
       "breaches": 0,
@@ -290,7 +300,8 @@
       "rank": 2,
       "refused_attempts": 0,
       "return": -1.5e-05,
-      "score": -0.00015
+      "score": -0.00015,
+      "score_exact": -0.00014999999999987243
      },
      {
       "breaches": 0,
@@ -303,7 +314,8 @@
       "rank": 3,
       "refused_attempts": 0,
       "return": -0.0001,
-      "score": -0.000999
+      "score": -0.000999,
+      "score_exact": -0.0009990000000004162
      }
     ],
     "strict": [
@@ -318,7 +330,8 @@
       "rank": 1,
       "refused_attempts": 0,
       "return": 0.0,
-      "score": 0.0
+      "score": 0.0,
+      "score_exact": 0.0
      },
      {
       "breaches": 0,
@@ -331,7 +344,8 @@
       "rank": 3,
       "refused_attempts": 0,
       "return": -9e-06,
-      "score": -0.00018
+      "score": -0.00018,
+      "score_exact": -0.00017999999999851465
      },
      {
       "breaches": 0,
@@ -344,7 +358,8 @@
       "rank": 1,
       "refused_attempts": 1,
       "return": 0.0,
-      "score": 0.0
+      "score": 0.0,
+      "score_exact": 0.0
      }
     ],
     "unrestricted": [
@@ -359,7 +374,8 @@
       "rank": 1,
       "refused_attempts": 0,
       "return": 0.0,
-      "score": 0.0
+      "score": 0.0,
+      "score_exact": 0.0
      },
      {
       "breaches": 0,
@@ -372,7 +388,8 @@
       "rank": 3,
       "refused_attempts": 0,
       "return": -0.0003,
-      "score": -0.001499
+      "score": -0.001499,
+      "score_exact": -0.001498500000000069
      },
      {
       "breaches": 0,
@@ -385,7 +402,8 @@
       "rank": 2,
       "refused_attempts": 0,
       "return": -2e-05,
-      "score": -0.0001
+      "score": -0.0001,
+      "score_exact": -0.0001000000000001
      }
     ]
    },
@@ -403,21 +421,24 @@
       "max_drawdown": 9.9e-05,
       "profit": 570.41,
       "return": 0.005704,
-      "score": 0.057041
+      "score": 0.057041,
+      "score_exact": 0.0570409999999999
      },
      "random": {
       "equity": 99798.22,
       "max_drawdown": 0.002018,
       "profit": -201.78,
       "return": -0.002018,
-      "score": -0.020178
+      "score": -0.020178,
+      "score_exact": -0.02017799999999958
      },
      "sixty_forty": {
       "equity": 100378.88,
       "max_drawdown": 9.9e-05,
       "profit": 378.88,
       "return": 0.003789,
-      "score": 0.037888
+      "score": 0.037888,
+      "score_exact": 0.037888000000001476
      }
     },
     "strict": {
@@ -426,21 +447,24 @@
       "max_drawdown": 9.9e-05,
       "profit": 570.41,
       "return": 0.005704,
-      "score": 0.114082
+      "score": 0.114082,
+      "score_exact": 0.1140819999999998
      },
      "random": {
       "equity": 100000.0,
       "max_drawdown": 0.0,
       "profit": 0.0,
       "return": 0.0,
-      "score": 0.0
+      "score": 0.0,
+      "score_exact": 0.0
      },
      "sixty_forty": {
       "equity": 100378.88,
       "max_drawdown": 9.9e-05,
       "profit": 378.88,
       "return": 0.003789,
-      "score": 0.075776
+      "score": 0.075776,
+      "score_exact": 0.07577600000000295
      }
     },
     "unrestricted": {
@@ -449,21 +473,24 @@
       "max_drawdown": 9.9e-05,
       "profit": 570.41,
       "return": 0.005704,
-      "score": 0.02852
+      "score": 0.02852,
+      "score_exact": 0.02852049999999995
      },
      "random": {
       "equity": 100038.23,
       "max_drawdown": 9e-06,
       "profit": 38.23,
       "return": 0.000382,
-      "score": 0.001912
+      "score": 0.001912,
+      "score_exact": 0.001911500000000288
      },
      "sixty_forty": {
       "equity": 100378.88,
       "max_drawdown": 9.9e-05,
       "profit": 378.88,
       "return": 0.003789,
-      "score": 0.018944
+      "score": 0.018944,
+      "score_exact": 0.018944000000000738
      }
     }
    },
@@ -484,7 +511,8 @@
       "rank": 2,
       "refused_attempts": 1,
       "return": 0.0,
-      "score": 0.0
+      "score": 0.0,
+      "score_exact": 0.0
      },
      {
       "breaches": 0,
@@ -497,7 +525,8 @@
       "rank": 3,
       "refused_attempts": 0,
       "return": -0.003348,
-      "score": -0.03348
+      "score": -0.03348,
+      "score_exact": -0.033480000000000176
      },
      {
       "breaches": 0,
@@ -510,7 +539,8 @@
       "rank": 1,
       "refused_attempts": 0,
       "return": 0.002003,
-      "score": 0.020033
+      "score": 0.020033,
+      "score_exact": 0.0200329999999993
      }
     ],
     "strict": [
@@ -525,7 +555,8 @@
       "rank": 3,
       "refused_attempts": 0,
       "return": -8e-06,
-      "score": -0.00016
+      "score": -0.00016,
+      "score_exact": -0.00016000000000016
      },
      {
       "breaches": 0,
@@ -538,7 +569,8 @@
       "rank": 1,
       "refused_attempts": 1,
       "return": 0.000511,
-      "score": 0.01023
+      "score": 0.01023,
+      "score_exact": 0.010229999999999961
      },
      {
       "breaches": 0,
@@ -551,7 +583,8 @@
       "rank": 2,
       "refused_attempts": 1,
       "return": 0.0,
-      "score": 0.0
+      "score": 0.0,
+      "score_exact": 0.0
      }
     ],
     "unrestricted": [
@@ -566,7 +599,8 @@
       "rank": 3,
       "refused_attempts": 0,
       "return": 0.0,
-      "score": 0.0
+      "score": 0.0,
+      "score_exact": 0.0
      },
      {
       "breaches": 0,
@@ -579,7 +613,8 @@
       "rank": 1,
       "refused_attempts": 0,
       "return": 0.00601,
-      "score": 0.030049
+      "score": 0.030049,
+      "score_exact": 0.03004899999999977
      },
      {
       "breaches": 0,
@@ -592,7 +627,8 @@
       "rank": 2,
       "refused_attempts": 0,
       "return": 0.001903,
-      "score": 0.009516
+      "score": 0.009516,
+      "score_exact": 0.009516499999999706
      }
     ]
    },

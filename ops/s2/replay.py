@@ -2,9 +2,11 @@
 the runner used, and compare. Also the correction protocol: a correction is a new record (ticket, target, new values, reason,
 reviewer, sign-off); replay applies only signed-off data corrections and reports which standings they change. An AI's sealed
 decision is never corrected."""
+import json
+
 from . import runner
 from .audit import verify
-from .canon import sha, utc
+from .canon import canon, sha, utc
 from .config import Config
 
 
@@ -22,6 +24,30 @@ def _runs(records):
         elif runs and isinstance(r['data'], dict) and r['data'].get('run_id') == runs[-1][0]['data']['run_id']:
             runs[-1].append(r)
     return runs
+
+
+RUN_EVENT_TYPES = ('fill', 'refusal', 'financing', 'corporate_action')
+
+
+def _from_apply_run(r):
+    """Records the runner copies from apply_run(): fills and refusals carry the seal; book-level corporate actions carry a
+    participant. Invalid-order refusals (written while reading answers) and the input corporate actions are not."""
+    t, d = r['type'], r['data']
+    return t in ('fill', 'financing') or (t == 'refusal' and 'seal' in d) or (t == 'corporate_action' and 'participant' in d)
+
+
+def _event_diff(recorded, replayed, limit=20):
+    out = []
+    for i in range(max(len(recorded), len(replayed))):
+        a = recorded[i] if i < len(recorded) else None
+        b = replayed[i] if i < len(replayed) else None
+        if a is None or b is None or a[0] != b[0] or canon(a[1]) != canon(b[1]):
+            keys = sorted(k for k in set((a or (0, {}))[1]) | set((b or (0, {}))[1]) if (a or (0, {}))[1].get(k) != (b or (0, {}))[1].get(k))
+            out.append({'index': i, 'recorded_type': a and a[0], 'replayed_type': b and b[0], 'fields': keys[:12],
+                        'participant': ((a or b)[1]).get('participant'), 'symbol': ((a or b)[1]).get('symbol')})
+            if len(out) >= limit:
+                break
+    return out
 
 
 def corrections(records):
@@ -86,11 +112,16 @@ def _replay_runs(records, applied):
         state, events, stand = runner.apply_run(cfg, state, start['slot'], sealed, quotes, cas)
         rec = stand_rec['data']
         out['runs'] += 1
-        same = sha(stand) == rec['sha']
+        # every fill, refusal, financing and corporate-action line the runner wrote must be exactly what replay produces
+        recorded = [(r['type'], r['data']) for r in recs if r['type'] in RUN_EVENT_TYPES and _from_apply_run(r)]
+        replayed = [(e['kind'], json.loads(canon({'run_id': rid, **{k: v for k, v in e.items() if k != 'kind'}}))) for e in events]
+        ev_diff = _event_diff(recorded, replayed)
+        same = sha(stand) == rec['sha'] and not ev_diff
         out['matches'] += same
         if not same:
             out['mismatches'].append({'run_id': rid, 'recorded_sha': rec['sha'], 'replayed_sha': sha(stand),
-                                      'changes': diff(rec['standings'], stand), 'corrections_in_run': sorted(used)})
+                                      'changes': diff(rec['standings'], stand), 'event_changes': ev_diff,
+                                      'corrections_in_run': sorted(used)})
         out['final_standings'] = stand
     return out
 

@@ -27,17 +27,20 @@ def series_stats(start, history, floor, loss_rule):
     vals = [start] + [h['equity'] for h in history]
     ret = vals[-1] / start - 1
     dd = max_drawdown(vals)
+    sc = score(ret, dd, floor, loss_rule)
     return {'equity': round(vals[-1], 2), 'return': round(ret, 6), 'max_drawdown': round(dd, 6),
-            'score': round(score(ret, dd, floor, loss_rule), 6), 'profit': round(vals[-1] - start, 2)}
+            'score': round(sc, 6), 'score_exact': sc, 'profit': round(vals[-1] - start, 2)}
 
 
 def rank(rows):
-    """Competition ranking on score (ties share a rank: 1, 1, 3)."""
-    order = sorted(rows, key=lambda r: -r['score'])
+    """Competition ranking (ties share a rank: 1, 1, 3) on the UNROUNDED score: the rules name no rounding, and the
+    6-decimal display value would tie different results. Only exactly equal scores tie."""
+    key = lambda r: r.get('score_exact', r['score'])  # noqa: E731
+    order = sorted(rows, key=lambda r: -key(r))
     out, prev, prev_rank = {}, None, 0
     for i, r in enumerate(order, 1):
-        rk = prev_rank if prev is not None and abs(r['score'] - prev) < 1e-12 else i
-        out[r['id']], prev, prev_rank = rk, r['score'], rk
+        rk = prev_rank if prev is not None and key(r) == prev else i
+        out[r['id']], prev, prev_rank = rk, key(r), rk
     return out
 
 

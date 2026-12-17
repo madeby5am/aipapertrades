@@ -10,6 +10,7 @@ apply_run() is the deterministic part; replay.py calls the very same function on
 """
 import copy
 import random
+import time
 from datetime import timedelta
 
 from . import book as B
@@ -109,8 +110,9 @@ def apply_run(cfg, state, slot, sealed, quotes, corporate_actions=()):
         for pid in sorted(st['books']):
             for div in sorted(st['books'][pid]):
                 st['books'][pid][div], r = B.corporate_action(st['books'][pid][div], ca['symbol'], ca['kind'], ca['amount'])
-                if r:
-                    events.append({'kind': 'corporate_action', 'participant': pid, 'division': div, **r})
+                if r:   # the action's own kind (dividend, split) is kept as ca_kind: it must not overwrite the event kind
+                    events.append({'kind': 'corporate_action', 'participant': pid, 'division': div,
+                                   **{('ca_kind' if k == 'kind' else k): v for k, v in r.items()}})
     for dec, seal_hash in sorted(sealed, key=lambda x: x[0]['participant']):
         sealed_at = decision.verify(dec, seal_hash)      # raises SealError on any change after sealing
         pid = dec['participant']
@@ -164,6 +166,9 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
             raise LiveNotReady('not ready: ' + ', '.join(i['id'] for i in rep['items'] if i['blocking'] and not i['ok']))
         if getattr(quote_source, 'fixture', False) or not callable(transport) or transport is not participants.urllib_transport:
             raise LiveNotReady('live mode needs the real model transport and a live quote source')
+    # preflight: every rule the end of the run needs is checked BEFORE any record or call, so an open rule can never stop
+    # a run halfway (after its seals are published). Raises Undecided while the loss rule is open.
+    cfg.get('scoring.loss_rule')
     slot = utc(slot)
     used = {r['data'].get('run_id') for r in audit.records if r['type'] == 'run_start'}
     if run_id is not None:
@@ -200,11 +205,13 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
             audit.append('miss', clock(), {'run_id': run_id, 'participant': pid, 'reason': 'budget_' + budget['action']})
         else:
             try:
-                r = participants.ask(p, system, user, transport, cc, keys=keys)
+                r = participants.ask(p, system, user, transport, cc, keys=keys,
+                                     sleep=(lambda s: None) if mode == 'dry_run' else time.sleep)
                 reply_text = r['text']
                 audit.append('model_call', clock(), {'run_id': run_id, 'participant': pid, 'ok': True, 'model_requested': p['model_id'],
                                                      'model_reported': r['reported_model'], 'tokens_in': r['tokens_in'], 'tokens_out': r['tokens_out'],
                                                      'cost_usd': r['cost_usd'], 'attempts': r['attempts'], 'latency_s': r['latency_s'],
+                                                     'retry_wait_s': r['retry_wait_s'],
                                                      'reply': reply_text})
                 parsed = decision.parse(reply_text, cfg)
                 if parsed is None:
@@ -212,8 +219,8 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
                     audit.append('miss', clock(), {'run_id': run_id, 'participant': pid, 'reason': 'unparseable'})
                 else:
                     orders, rejected, summary = parsed
-                    for rj in rejected:
-                        audit.append('refusal', clock(), {'run_id': run_id, 'participant': pid, 'reason': 'invalid_order', 'counted': True, **rj})
+                    for rj in rejected:   # a malformed order is not an attempt to break a limit (R5): listed, never counted
+                        audit.append('refusal', clock(), {'run_id': run_id, 'participant': pid, 'reason': 'invalid_order', 'counted': False, **rj})
             except participants.ModelMiss as m:
                 status = m.reason
                 audit.append('model_call', clock(), {'run_id': run_id, 'participant': pid, 'ok': False, 'model_requested': p.get('model_id'),
@@ -236,7 +243,12 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
                   {s for bks in state['books'].values() for b in bks.values() for s in b['positions']})
     quotes = {}
     for s in syms:
-        q = quote_source.get(s, not_before)
+        try:
+            q = quote_source.get(s, not_before)
+        except Exception as e:   # a failing feed is a data miss for that symbol, never a run stopped after its seals
+            audit.append('miss', clock(), {'run_id': run_id, 'participant': None, 'reason': 'quote_source_error', 'symbol': s,
+                                           'detail': f'{type(e).__name__}: {str(e)[:200]}'})
+            continue
         if q is None:
             audit.append('miss', clock(), {'run_id': run_id, 'participant': None, 'reason': 'no_quote', 'symbol': s})
             continue

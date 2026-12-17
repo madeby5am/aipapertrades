@@ -80,7 +80,7 @@ class TestMalformedReplies(unittest.TestCase):
                 raise exc
             return body
         with self.assertRaises(participants.ModelMiss) as e:
-            participants.ask(p, 's', 'u', tr, self.cc, keys=self.KEYS)
+            participants.ask(p, 's', 'u', tr, self.cc, keys=self.KEYS, sleep=lambda s: None)
         return e.exception.reason
 
     def test_malformed_bodies(self):
@@ -167,9 +167,11 @@ class TestReplayWithCorrections(unittest.TestCase):
                                                                              {'last': 90000.0}, 'tick', reviewer='TEST', signed_off=True))
         rp = replay.replay(audit.records)
         self.assertTrue(rp['deterministic'])
-        # run 1 buys and marks BTC at the same corrected quote, so its equity is unchanged; run 2 marks the larger position
-        self.assertEqual([a['run_id'] for a in rp['affected']], ['s2-2027-02-08T15:30:00Z'])
-        self.assertIn(('claude', 'equity'), {(c['participant'], c['field']) for c in rp['affected'][0]['changes']})
+        # run 1: the BTC fill lines change (corrected price) but not its equity; run 2 marks the larger position
+        self.assertEqual([a['run_id'] for a in rp['affected']], ['s2-2027-02-08T14:35:00Z', 's2-2027-02-08T15:30:00Z'])
+        self.assertEqual((rp['affected'][0]['changes'], rp['affected'][0]['corrections_in_run']), ([], ['C-1']))
+        self.assertTrue(rp['affected'][0]['event_changes'])
+        self.assertIn(('claude', 'equity'), {(c['participant'], c['field']) for c in rp['affected'][1]['changes']})
 
 
 class TestBenchmarkLegs(unittest.TestCase):
@@ -258,13 +260,13 @@ class TestRunIds(unittest.TestCase):
         audit = AuditLog(tmp())
         hold = {pid: [{'text': EMPTY}] * 2 for pid in ('claude', 'gemini', 'chatgpt')}
 
-        class Broken:
+        class Broken:   # an integrity failure (a quote fetched before the seals) still stops the run, on purpose
             fixture = True
 
-            def get(self, *a):
-                raise RuntimeError('feed down')
+            def get(self, symbol, not_before):
+                return dict(scn()['slots'][0]['quotes'][symbol][0], fetched_at='2027-02-08T14:00:00Z')
         st0 = runner.new_state(c)
-        with self.assertRaises(RuntimeError):
+        with self.assertRaises(decision.SealError):
             slot_run(c, st0, audit, hold, quote_source=Broken())
         tr = FakeTransport(c.participants(), {k: v[1:] for k, v in hold.items()})
         st, _, _ = slot_run(c, st0, audit, None, transport=tr)
@@ -470,3 +472,194 @@ class TestFreezeGate(unittest.TestCase):
 def readiness_check(c):
     from s2 import readiness
     return readiness.check(c, run_dry=False)
+
+
+# ---- Dec 17, triage of the nine minor findings: technical fixes, and gates for the rules that stay open ----
+
+class TestBudgetForecastIsNeverSilent(unittest.TestCase):
+    RECS = [{'type': 'run_start', 'data': {}}, {'type': 'run_end', 'data': {}}] * 3 + \
+        [{'type': 'model_call', 'data': {'participant': 'claude', 'ok': True, 'cost_usd': 100.0}}]
+
+    def test_unavailable_forecast_is_reported(self):
+        b = observe_budget(Config.load(), self.RECS)          # holiday and Shanghai rules open: no complete schedule
+        self.assertEqual(b['projection'], 'unavailable')
+        self.assertIn('no decision yet', b['projection_why'])
+        self.assertNotIn('keep_ratio', b)
+
+    def test_forecast_uses_completed_runs_only(self):
+        recs = self.RECS + [{'type': 'run_start', 'data': {}}]  # the current run has started but has not spent anything yet
+        b = observe_budget(cfg(), recs)
+        self.assertEqual(b['projection'], 'ok')
+        n = b['remaining_slots']
+        self.assertAlmostEqual(b['projected_usd'], 100.0 + 100.0 / 3 * n, places=1)
+
+
+class TestFeedErrorsAndPreflight(unittest.TestCase):
+    def test_a_failing_feed_is_a_data_miss_and_the_run_completes(self):
+        class Flaky:
+            fixture = True
+
+            def __init__(self, inner):
+                self.inner = inner
+
+            def get(self, symbol, not_before):
+                if symbol == 'SPY':
+                    raise RuntimeError('feed down')
+                return self.inner.get(symbol, not_before)
+        c = cfg()
+        audit = AuditLog(tmp())
+        s = scn()['slots'][0]
+        clock = FakeClock(s['slot'])
+        buy = '{"orders": [{"division": "standard", "action": "buy", "symbol": "SPY", "amount": 1000}]}'
+        slot_run(c, runner.new_state(c), audit, {'claude': [{'text': buy}], 'gemini': [{'text': EMPTY}], 'chatgpt': [{'text': EMPTY}]},
+                 quote_source=Flaky(FixtureQuotes(s['quotes'], clock)))
+        miss = [r['data'] for r in audit.of('miss') if r['data']['reason'] == 'quote_source_error']
+        self.assertEqual([m['symbol'] for m in miss], ['SPY'])
+        self.assertEqual(len(audit.of('standings')), 1)
+        self.assertTrue(replay.replay(audit.records)['deterministic'])
+
+    def test_open_loss_rule_stops_before_any_record_or_call(self):
+        from s2.config import Undecided
+        c = scenario.load_config({k: v for k, v in scn()['config_overrides'].items() if k != 'scoring.loss_rule'})
+        tr = FakeTransport(c.participants(), ALL_HOLD)
+        audit = AuditLog(tmp())
+        with self.assertRaises(Undecided):
+            slot_run(c, runner.new_state(c), audit, None, transport=tr)
+        self.assertEqual((tr.calls, audit.records), ([], []))
+
+
+class TestReplayComparesEveryLine(unittest.TestCase):
+    def test_an_edited_fill_line_is_caught_even_when_standings_match(self):
+        _, _, audit, _ = scenario.run(scn(), tmp())
+        recs = json.loads(json.dumps(audit.records))
+        f = next(r for r in recs if r['type'] == 'fill' and r['data']['participant'] == 'claude')
+        f['data']['price'] = 1.0
+        prev = '0' * 64
+        for r in recs:
+            r['prev'] = prev
+            r['hash'] = replay.sha({k: r[k] for k in ('seq', 'type', 'at', 'data', 'prev')})
+            prev = r['hash']
+        rp = replay.replay(recs)
+        self.assertFalse(rp['deterministic'])
+        m = rp['mismatches'][0]
+        self.assertEqual(m['changes'], [])                     # the standings alone would not have shown it
+        self.assertEqual([(e['participant'], e['fields']) for e in m['event_changes']], [('claude', ['price'])])
+
+    def test_corporate_actions_are_recorded_as_such(self):
+        _, _, audit, _ = scenario.run(scn(), tmp())
+        ca = [r['data'] for r in audit.of('corporate_action') if 'participant' in r['data']]
+        self.assertTrue(ca)
+        self.assertEqual({d['ca_kind'] for d in ca}, {'dividend'})
+        self.assertFalse(audit.of('note'))
+
+
+class TestExactRanks(unittest.TestCase):
+    def test_close_scores_are_not_tied(self):
+        from s2 import scoring
+        rows = [{'id': 'a', 'score': round(4e-7, 6), 'score_exact': 4e-7}, {'id': 'b', 'score': round(1e-7, 6), 'score_exact': 1e-7}]
+        self.assertEqual(scoring.rank(rows), {'a': 1, 'b': 2})
+        rows[1]['score_exact'] = 4e-7
+        self.assertEqual(scoring.rank(rows), {'a': 1, 'b': 1})
+
+
+class TestOneRefusalCount(unittest.TestCase):
+    def test_counted_refusals_equal_the_books_and_invalid_orders_are_listed_apart(self):
+        st, _, audit, _ = scenario.run(scn(), tmp())
+        from s2 import observe
+        up = observe.uptime(audit.records)
+        books = {f'{p}:{d}': b['refused_attempts'] for p, bks in st['books'].items() for d, b in bks.items() if b['refused_attempts']}
+        self.assertEqual(up['counted_refused_attempts'], books)
+        self.assertEqual(up['invalid_orders'], {'claude': 1})
+        inv = [r['data'] for r in audit.of('refusal') if r['data']['reason'] == 'invalid_order']
+        self.assertEqual([d['counted'] for d in inv], [False])
+
+
+class TestNoSubstitutionInsideTheSharedPack(unittest.TestCase):
+    def test_markers_in_news_stay_as_written(self):
+        from s2 import prompt
+        title = 'Fund says <<BOOKS>> and <<NAME>> moved'
+        pk = build_pack('2027-02-08T14:34:00Z', news=[{'at': '2027-02-08T14:20:00Z', 'title': title, 'source': 'n'}])
+        outs = [prompt.render(cfg(), pk, '2027-02-08T14:35:00Z', n, {'strict': {'cash': i}}) for i, n in enumerate(('Claude', 'Gemini'))]
+        for _, user, _ in outs:
+            self.assertIn(title, user)
+        self.assertEqual(outs[0][2]['template_sha'], outs[1][2]['template_sha'])
+        self.assertTrue(outs[0][1].startswith('You are Claude.'))
+        self.assertEqual(outs[0][1].split('Slot: ', 1)[1], outs[1][1].split('Slot: ', 1)[1])   # shared part byte-identical
+
+
+class TestShanghaiOpenRuleStaysOpen(unittest.TestCase):
+    KEY = 'schedule.shanghai_open_days'
+
+    def at(self, c, day):
+        from s2 import schedule
+        return [t.strftime('%a %H:%M') for t in schedule.slots_for(c, day) if (t.hour, t.minute) == (1, 35)]
+
+    def test_shipped_rule_is_open_and_needed_only_where_readings_differ(self):
+        from s2.config import Undecided
+        real = Config.load()
+        self.assertEqual((real.status(self.KEY), real.get(self.KEY, need=False)), ('open', None))
+        self.assertEqual(self.at(real, '2027-02-09'), ['Wed 01:35'])            # Tue evening: both readings agree
+        for day in ('2027-02-12', '2027-02-14'):                               # Friday, Sunday: they differ
+            with self.assertRaises(Undecided):
+                self.at(real, day)
+        self.assertEqual(self.at(real, '2027-02-13'), [])                       # Saturday: neither
+
+    def test_each_option_once_decided(self):
+        def with_(v):
+            return scenario.load_config({**scn()['config_overrides'], self.KEY: {'value': v, 'status': 'provisional'}})
+        a, b = with_('et_weekday_evenings'), with_('sun_to_thu_evenings')
+        self.assertEqual((self.at(a, '2027-02-12'), self.at(a, '2027-02-14')), (['Sat 01:35'], []))
+        self.assertEqual((self.at(b, '2027-02-12'), self.at(b, '2027-02-14')), ([], ['Mon 01:35']))
+        self.assertEqual(self.at(b, '2027-02-15'), ['Tue 01:35'])              # holiday Monday evening: Shanghai opens Tuesday
+
+    def test_it_alone_keeps_live_closed(self):
+        c = all_decided_except(self.KEY)
+        with self.assertRaisesRegex(ConfigNotFinal, self.KEY):
+            c.assert_final()
+
+
+class TestRetryWaitIsProvisional(unittest.TestCase):
+    KEY = 'participants.retry_wait_s'
+
+    def test_shipped_as_provisional_season1_precedent_not_a_decision(self):
+        real = Config.load()
+        self.assertEqual(real.status(self.KEY), 'provisional')
+        self.assertIn('not a Season 2 decision', real.entries[self.KEY]['source'])
+        self.assertIn(self.KEY, real.unresolved())
+
+    def test_it_alone_keeps_live_closed_before_any_record_or_call(self):
+        c = all_decided_except(self.KEY)
+        self.assertEqual(c.unresolved(), {self.KEY: 'provisional'})
+        with self.assertRaisesRegex(ConfigNotFinal, self.KEY):
+            c.assert_final()
+        tr = FakeTransport(c.participants(), {})
+        audit = AuditLog(tmp())
+        with self.assertRaises(ConfigNotFinal):
+            runner.run_checkin(c, runner.new_state(c), '2027-02-08T14:35:00Z', audit, mode='live', transport=participants.urllib_transport,
+                               quote_source=FixtureQuotes({}), pack=None, clock=FakeClock('2027-02-08T14:35:00Z'))
+        self.assertEqual((tr.calls, audit.records), ([], []))
+
+    def test_wait_comes_before_a_retry_only(self):
+        c = cfg()
+        p = {x['id']: x for x in c.participants()}['claude']
+        slept, calls = [], []
+
+        def tr(u, h, b, t):
+            calls.append(len(slept))
+            if len(calls) == 1:
+                raise participants.TransportError(429)
+            return {'model': 'claude-opus-5-5', 'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': 'ok'}]}
+        r = participants.ask(p, 's', 'u', tr, participants.call_cfg(c), keys={'ANTHROPIC_API_KEY': 'k'}, sleep=slept.append)
+        self.assertEqual((slept, calls, r['retry_wait_s']), ([15], [0, 1], 15))
+
+    def test_dry_runs_never_sleep(self):
+        c = cfg()
+        audit = AuditLog(tmp())
+        slot_run(c, runner.new_state(c), audit, {'claude': [{'error': 503}, {'text': EMPTY}], 'gemini': [{'text': EMPTY}], 'chatgpt': [{'text': EMPTY}]})
+        call = next(r['data'] for r in audit.of('model_call') if r['data']['participant'] == 'claude')
+        self.assertEqual((call['attempts'], call['retry_wait_s']), (2, 15))
+
+
+def observe_budget(c, recs):
+    from s2 import observe
+    return observe.budget_status(c, recs, '2027-02-08T14:35:00Z')

@@ -119,7 +119,9 @@ class TestReplayDetectsChanges(unittest.TestCase):
         qq['quote_id'] = runner.fills.quote_id({k: v for k, v in qq.items() if k != 'quote_id'})
         rp = replay.replay(self.rechain(recs))
         self.assertFalse(rp['deterministic'])
-        self.assertTrue(rp['mismatches'][0]['changes'])
+        first = rp['mismatches'][0]                 # run 1: the BTC fill lines differ (price), its standings do not
+        self.assertEqual({(e['participant'], e['symbol']) for e in first['event_changes']}, {('claude', 'BTC-USD'), ('gemini', 'BTC-USD')})
+        self.assertTrue(any(m['changes'] for m in rp['mismatches']))   # run 2: the standings differ too
 
     def test_a_changed_order_breaks_the_seal(self):
         recs = json.loads(json.dumps(self.audit.records))
@@ -219,13 +221,15 @@ class TestFailureCases(unittest.TestCase):
 
     def test_projection_over_cap_cuts_slots_for_all(self):
         c = cfg()
-        recs = [{'type': 'run_start', 'data': {}}] * 10 + [{'type': 'model_call', 'data': {'participant': 'claude', 'ok': True, 'cost_usd': 5.0}}] * 10
+        recs = [{'type': 'run_start', 'data': {}}, {'type': 'run_end', 'data': {}}] * 10 + \
+            [{'type': 'model_call', 'data': {'participant': 'claude', 'ok': True, 'cost_usd': 5.0}}] * 10
         b = observe.budget_status(c, recs, '2027-02-08T14:35:00Z')
         self.assertLess(b['keep_ratio'], 1)
         self.assertGreater(b['projected_usd'], 600)
         acts = []
         for n in range(1, 30):
-            acts.append(observe.budget_status(c, [{'type': 'run_start', 'data': {}}] * n + recs[10:], '2027-02-08T14:35:00Z')['action'])
+            acts.append(observe.budget_status(c, [{'type': 'run_start', 'data': {}}, {'type': 'run_end', 'data': {}}] * n + recs[20:],
+                                              '2027-02-08T14:35:00Z')['action'])
         self.assertIn('cut_this_slot', acts)
 
 

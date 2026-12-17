@@ -21,14 +21,21 @@ def shared_part(cfg, pack, slot_iso):
             'Division rules: ' + canon(rules) + '\nData pack (as of ' + pack['as_of'] + '): ' + canon(pack) + '\n')
 
 
+def _join(name, books_json, shared):
+    return 'You are ' + name + '. Only your own books are shown.\nYour books: ' + books_json + '\n' + shared
+
+
 def template(cfg, pack, slot_iso):
-    return ('You are ' + NAME_MARK + '. Only your own books are shown.\nYour books: ' + BOOKS_MARK + '\n' + shared_part(cfg, pack, slot_iso))
+    """The AI-independent form of the message (markers in place of name and books): its hash is the same for every AI."""
+    return _join(NAME_MARK, BOOKS_MARK, shared_part(cfg, pack, slot_iso))
 
 
 def render(cfg, pack, slot_iso, label, books, own_limits=None):
-    """-> (system, user, meta). meta holds the hashes recorded in the audit and the sealed decision."""
+    """-> (system, user, meta). meta holds the hashes recorded in the audit and the sealed decision.
+    The user message is built by joining parts, never by text substitution, so nothing inside the shared pack (a news
+    title that happens to contain a marker) can be rewritten per AI."""
     system = system_text()
     tpl = template(cfg, pack, slot_iso)
     mine = {'books': books, 'own_risk_rules': own_limits or {}}
-    user = tpl.replace(NAME_MARK, label).replace(BOOKS_MARK, canon(mine))
+    user = _join(label, canon(mine), shared_part(cfg, pack, slot_iso))
     return system, user, {'system_sha': sha(system), 'template_sha': sha(tpl), 'user_sha': sha(user), 'prompt_sha': sha(system + '\n' + user)}

@@ -41,7 +41,8 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
    pinned model; the reply's reported model must equal it (or an ID listed in `accept_reported`), otherwise it is a
    `model_mismatch` miss, never a trade. Retries use the same model only. No provider web search (inputs are the shared
    pack), no Anthropic server-side `fallbacks`, no OpenRouter `models` list. Refusals, truncations, timeouts, missing keys
-   and unpinned models are misses with a reason, counted in uptime.
+   and unpinned models are misses with a reason, counted in uptime. A retry waits `participants.retry_wait_s` first
+   (provisional; dry runs only record the wait). A failing price feed is a per-symbol data miss.
 5. **Seal** (`decision.py`, T2): each answer is parsed (bad orders are rejected and recorded), then sealed: orders, model,
    prompt hash, pack hash, reply hash and time, hashed with SHA-256. Benchmarks are sealed the same way. All seals are
    recorded and listed in a `seals_published` record **before any post-decision quote is fetched**.
@@ -54,7 +55,9 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
    spread <= 10% of mid, contracts cap) (R3); division limits and each AI's own written limits are checked **after** the
    trade on a copy, and a breaking order is refused and counted (R5). Data misses (no quote) are never counted against an AI.
    An exit above 1% of ADV is never counted either; by default it fills up to the cap (`liquidity.closing_over_adv`,
-   provisional).
+   provisional). Ranks use the unrounded score (the rules name no rounding); `score` is the 6-decimal display value.
+   Malformed orders are listed as `invalid_order` and never counted as refused attempts (R5 counts limit breaks), so the
+   uptime report's `counted_refused_attempts` always equals the books'.
 8. **Books** (`book.py`): marks, financing (margin interest, borrow fee, cash interest), dividends and splits; a missing
    mark keeps the last one and is flagged `stale_marks`.
 9. **Standings** (`scoring.py`): Return / max(worst drop, floor) with floors 5/10/20%, competition ranks, equal rank points
@@ -68,7 +71,7 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
 
 `replay()` rebuilds every run from the audit record alone with the same `apply_run()` the runner used, checks every seal,
 checks that every quote came after the seals were published and matches its own hash and recomputed mid, and compares
-each run's standings hash. Determinism is always checked first WITHOUT corrections, so a correction cannot hide a
+each run's standings hash AND every fill, refusal, financing and corporate-action line it wrote. Determinism is always checked first WITHOUT corrections, so a correction cannot hide a
 mismatch. A correction is a new record (ticket, target quote, new values, reason, reviewer, sign-off); only signed-off
 corrections are applied, in a second pass that lists the standings they change. A sealed decision (an AI's words and
 orders) can never be corrected. Runs are taken in record order; a run that stopped before its standings (a crash) is

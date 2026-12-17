@@ -14,12 +14,13 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [x] Hash-chained audit record of prompts, model IDs, tokens, costs, misses, refusals, quotes, fills, standings, corrections
 - [x] Deterministic replay and the correction protocol (sign-off required) (T4 replay part, T6 mechanics)
 - [x] Budget and uptime report from the record, US$600 cap, equal cuts for all AIs (no spending)
-- [x] 84 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
+- [x] 100 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
       for every review finding (Dec 17)
 - [x] Live mode checks every readiness gate inside the runner itself, not only in the CLI
 
 ## Owner decisions needed (each is an entry in ops/s2/config/season2.json; blocking)
-- [ ] Gemini's exact API model ID; confirm `claude-opus-5-5` and `gpt-5.4` (pin the dated snapshot the API reports) and
+- [ ] Gemini's exact API model ID; confirm `claude-opus-5-5` and `gpt-5.4`. OpenAI's API reports a dated snapshot, so with
+      only `gpt-5.4` in `accept_reported` every ChatGPT reply would be a model mismatch: pin the snapshot (not guessed here) and
       OpenAI direct vs OpenRouter for ChatGPT (`participants`)
 - [ ] How Feb 15 and Mar 26 count: weekday or weekend schedule (`season.holiday_schedule`)
 - [ ] Loss rule for the score: plain ratio (rewards a bigger drop on a loss) or Season 1's loss rule (`scoring.loss_rule`)
@@ -27,6 +28,10 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [ ] Currency and starting money (`book.currency`, `book.start_cash`)
 - [ ] Commission figures, option contracts cap, margin, borrow and cash rates (`fills.commission`, `liquidity.*`, `financing.*`)
 - [ ] Exits above 1% of ADV: fill up to the cap (build default) or refuse uncounted (`liquidity.closing_over_adv`)
+- [ ] Which evenings the 8:35 p.m. "Shanghai open" check-in runs: ET weekday evenings or Sun-Thu evenings; the plan
+      lists it under weekdays but labels it Shanghai open, and the two differ on Fridays, Sundays and holidays
+      (`schedule.shanghai_open_days`, open; the code supports both)
+- [ ] The wait before a same-model retry (`participants.retry_wait_s`, provisional 15 s = Season 1's precedent only)
 - [ ] Whether a retry after a crashed check-in reuses the first attempt's sealed decisions or asks the models again
 - [ ] Equivalent reasoning settings across providers (`participants.reasoning`) and the shared-pack-only rule, which
       removes each provider's own web search (`inputs.search_mode`), with the three AIs

@@ -31,7 +31,17 @@ def slots_for(cfg, d):
     """UTC datetimes of the scheduled check-ins whose ET calendar date is d (an 02:05 slot is early that same ET day)."""
     d = _d(d)
     tz = ZoneInfo(cfg.get('season.timezone'))
-    times = cfg.get('schedule.weekday_et' if kind_of_day(cfg, d) == 'weekday' else 'schedule.weekend_et')
+    kind = kind_of_day(cfg, d)
+    times = cfg.get('schedule.weekday_et' if kind == 'weekday' else 'schedule.weekend_et')
+    # the 8:35 p.m. "Shanghai open" slot: ET weekday evenings or Sun-Thu evenings (open rule). Only asked where they differ.
+    slot = cfg.entries['schedule.shanghai_open_days'].get('slot')
+    if slot:
+        on_weekdays = kind == 'weekday' and slot in cfg.get('schedule.weekday_et')
+        on_sun_thu = d.weekday() in (6, 0, 1, 2, 3)
+        include = on_weekdays
+        if on_weekdays != on_sun_thu:
+            include = on_sun_thu if cfg.get('schedule.shanghai_open_days') == 'sun_to_thu_evenings' else on_weekdays
+        times = [t for t in times if t != slot] + ([slot] if include else [])
     out = []
     for hm in times:
         h, m = map(int, hm.split(':'))

@@ -95,6 +95,11 @@
       "status": "provisional",
       "source": "build default: one retry of the SAME pinned model after a timeout, 429 or 5xx; never another model"
     },
+    "participants.retry_wait_s": {
+      "value": 15,
+      "status": "provisional",
+      "source": "NOT DECIDED for Season 2. No Season 2 rule sets a wait before a same-model retry. The 15 s here is only the Season 1 precedent (ops/rivals.py _post_retry waited 15 s; Gemini 10 s), used as a provisional build default and labelled as such; Season 1 practice is not a Season 2 decision. Provisional, so live mode stays closed until the owner decides it (with the per-step time limit, ops/SEASON2.md Nov 19 lessons)."
+    },
     "participants.model_timeout_s": {
       "value": 240,
       "status": "provisional",
@@ -183,6 +188,16 @@
       "value": 1,
       "status": "provisional",
       "source": "ops/SEASON2.md draft schedule; R4 event triggers (agreed) not yet wired"
+    },
+    "schedule.shanghai_open_days": {
+      "value": null,
+      "status": "open",
+      "options": [
+        "et_weekday_evenings",
+        "sun_to_thu_evenings"
+      ],
+      "slot": "20:35",
+      "source": "ops/SEASON2.md lists '8:35 p.m. Shanghai open' under Weekdays (ET). Read as ET weekday evenings it runs Friday night (Shanghai closed Saturday) and not Sunday night (Monday's open); read by its label it runs Sun-Thu evenings. The two differ only on Fridays, Sundays and holidays. Rules review to choose; the code supports both."
     },
     "budget.cap_usd": {
       "value": 600,

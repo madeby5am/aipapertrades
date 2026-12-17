@@ -134,7 +134,8 @@ PROVIDERS = {'anthropic': (_anthropic, _anthropic_read), 'openai': (_openai, _op
 
 def call_cfg(cfg):
     return {'max_output_tokens': cfg.get('participants.max_output_tokens'), 'reasoning': cfg.get('participants.reasoning', need=False) or {},
-            'timeout': cfg.get('participants.model_timeout_s'), 'retries': cfg.get('participants.retries_same_model')}
+            'timeout': cfg.get('participants.model_timeout_s'), 'retries': cfg.get('participants.retries_same_model'),
+            'retry_wait': cfg.get('participants.retry_wait_s')}
 
 
 def check_pinned(p):
@@ -148,7 +149,7 @@ def reported_ok(p, reported):
     return reported is not None and (reported == p['model_id'] or reported in (p.get('accept_reported') or []))
 
 
-def ask(p, system, user, transport, cc, keys=None, clock=time.monotonic):
+def ask(p, system, user, transport, cc, keys=None, clock=time.monotonic, sleep=time.sleep):
     """One check-in call for participant p. Returns a Reply dict with attempts and latency, or raises ModelMiss.
     The pinned model is the only model ever named in a request."""
     check_pinned(p)
@@ -159,8 +160,11 @@ def ask(p, system, user, transport, cc, keys=None, clock=time.monotonic):
     url, hdr, body = build(p, system, user, key, cc)
     if body.get('model', p['model_id']) != p['model_id'] or p['model_id'] not in url + json.dumps(body):
         raise ModelMiss('bad_request', 'request does not name the pinned model')
-    attempts, t0, last = 0, clock(), None
+    attempts, t0, last, waited = 0, clock(), None, 0.0
     for _ in range(1 + max(0, int(cc["retries"]))):
+        if attempts:   # a retry of the SAME model waits first (a rate-limited provider usually refuses an instant retry)
+            sleep(cc.get('retry_wait') or 0)
+            waited += cc.get('retry_wait') or 0
         attempts += 1
         try:
             j = transport(url, hdr, body, cc['timeout'])
@@ -186,6 +190,6 @@ def ask(p, system, user, transport, cc, keys=None, clock=time.monotonic):
             raise ModelMiss('bad_reply', 'reported model is not a string')
         if not reported_ok(p, r['reported_model']):
             raise ModelMiss('model_mismatch', f'asked {p["model_id"]}, answered by {r["reported_model"]}', r['reported_model'])
-        r.update(attempts=attempts, latency_s=round(clock() - t0, 3))
+        r.update(attempts=attempts, latency_s=round(clock() - t0, 3), retry_wait_s=waited)
         return r
     raise ModelMiss('timeout' if last and last.code == 'timeout' else 'http_error', f'{last} after {attempts} attempt(s)')

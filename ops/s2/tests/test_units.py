@@ -102,7 +102,7 @@ class TestParticipants(unittest.TestCase):
     def ask(self, pid, script):
         tr = FakeTransport(list(self.ps.values()), {pid: script})
         try:
-            return participants.ask(self.ps[pid], 'sys', 'user', tr, self.cc, keys=self.KEYS), tr
+            return participants.ask(self.ps[pid], 'sys', 'user', tr, self.cc, keys=self.KEYS, sleep=lambda s: None), tr
         except participants.ModelMiss as m:
             return m, tr
 
