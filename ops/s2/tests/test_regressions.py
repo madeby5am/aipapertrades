@@ -9,7 +9,7 @@ from s2.tests.helpers import cfg, scn, tmp
 from s2 import book as B
 from s2 import decision, fills, participants, replay, runner, scenario
 from s2.audit import AuditLog
-from s2.config import Config
+from s2.config import Config, ConfigNotFinal
 from s2.datapack import build_pack
 from s2.fakes import FakeClock, FakeTransport, FixtureQuotes
 
@@ -23,6 +23,7 @@ def final_cfg():
         if e['value'] is None:
             e['value'] = e.get('options', ['x'])[0]
     raw['frozen'] = True
+    raw['frozen_at'] = '2027-01-18T12:00:00Z'   # TEST value
     return Config(raw)
 
 
@@ -367,3 +368,105 @@ class TestCutRunsAreNotAccepted(unittest.TestCase):
             prev = r['hash']
         with self.assertRaisesRegex(replay.ReplayError, 'but no standings'):
             replay.replay(recs)
+
+
+# ---- Dec 17, second follow-up: the provisional partial-exit rule cannot go live without the owner; the freeze gate ----
+
+def all_decided_except(key, frozen=True):
+    """Every entry decided (TEST values) and frozen, except `key`, which keeps its status from the real config."""
+    real = Config.load()
+    raw = json.loads(json.dumps(cfg().raw))
+    for k, e in raw['entries'].items():
+        if k == key:
+            raw['entries'][k] = json.loads(json.dumps(real.entries[k]))
+            continue
+        e['status'] = 'decided'
+        if e['value'] is None:
+            e['value'] = e.get('options', ['x'])[0]
+    raw['frozen'], raw['frozen_at'] = frozen, '2027-01-18T12:00:00Z'
+    return Config(raw)
+
+
+class TestPartialExitNeedsTheOwner(unittest.TestCase):
+    KEY = 'liquidity.closing_over_adv'
+
+    def test_shipped_status_is_provisional_and_blocks_live(self):
+        real = Config.load()
+        self.assertEqual(real.status(self.KEY), 'provisional')
+        self.assertIn(self.KEY, real.unresolved())
+        rep = readiness_check(real)
+        decided = next(i for i in rep['items'] if i['id'] == 'rules_decided')
+        self.assertFalse(decided['ok'])
+        self.assertIn(self.KEY, decided['detail']['provisional'])
+
+    def test_it_alone_keeps_live_mode_closed(self):
+        c = all_decided_except(self.KEY)
+        self.assertEqual(c.unresolved(), {self.KEY: 'provisional'})
+        self.assertFalse(c.is_final())
+        with self.assertRaisesRegex(ConfigNotFinal, self.KEY):
+            c.assert_final()
+        tr = FakeTransport(c.participants(), {})
+        audit = AuditLog(tmp())
+        with self.assertRaises(ConfigNotFinal):
+            runner.run_checkin(c, runner.new_state(c), '2027-02-08T14:35:00Z', audit, mode='live', transport=tr,
+                               quote_source=FixtureQuotes({}), pack=None, clock=FakeClock('2027-02-08T14:35:00Z'))
+        self.assertEqual((tr.calls, audit.records), ([], []))
+
+    def test_changing_only_the_value_is_not_a_decision(self):
+        c = all_decided_except(self.KEY)
+        raw = json.loads(json.dumps(c.raw))
+        raw['entries'][self.KEY]['value'] = 'refuse_uncounted'      # value changed, status still provisional
+        with self.assertRaises(ConfigNotFinal):
+            Config(raw).assert_final()
+
+    def test_a_decision_must_be_one_of_the_listed_options(self):
+        c = all_decided_except(self.KEY)
+        raw = json.loads(json.dumps(c.raw))
+        raw['entries'][self.KEY].update(status='decided', value='sell_everything')
+        from s2.config import ConfigError
+        with self.assertRaises(ConfigError):
+            Config(raw)
+
+    def test_both_options_still_run_in_dry_runs_and_are_recorded(self):
+        for v in ('partial_fill', 'refuse_uncounted'):
+            c = scenario.load_config({**scn()['config_overrides'], self.KEY: {'value': v, 'status': 'provisional'}})
+            self.assertEqual(c.label()['not_final'][self.KEY], 'provisional')
+            self.assertEqual(runner.fill_rules(c)['closing_over_adv'], v)
+
+
+class TestFreezeGate(unittest.TestCase):
+    def test_frozen_must_be_a_json_boolean(self):
+        from s2.config import ConfigError
+        for bad in ('false', 'true', 1, 0, None, 'yes'):
+            raw = json.loads(json.dumps(Config.load().raw))
+            raw['frozen'] = bad
+            with self.assertRaises(ConfigError, msg=repr(bad)):
+                Config(raw)
+
+    def test_string_false_can_no_longer_pass_as_frozen(self):
+        raw = json.loads(json.dumps(final_cfg().raw))   # every rule decided: before the fix this was is_final() == True
+        raw['frozen'] = 'false'
+        from s2.config import ConfigError
+        with self.assertRaises(ConfigError):
+            Config(raw)
+
+    def test_frozen_needs_a_freeze_time(self):
+        from s2.config import ConfigError
+        raw = json.loads(json.dumps(final_cfg().raw))
+        for bad in (None, '', 'Jan 18', '2027-01-18T12:00:00'):   # missing, empty, unreadable, no zone
+            raw['frozen_at'] = bad
+            with self.assertRaises(ConfigError, msg=repr(bad)):
+                Config(raw)
+        raw['frozen_at'] = '2027-01-18T12:00:00Z'
+        Config(raw).assert_final()
+
+    def test_unfrozen_with_every_rule_decided_is_still_not_final(self):
+        raw = json.loads(json.dumps(final_cfg().raw))
+        raw['frozen'] = False
+        with self.assertRaisesRegex(ConfigNotFinal, 'not frozen'):
+            Config(raw).assert_final()
+
+
+def readiness_check(c):
+    from s2 import readiness
+    return readiness.check(c, run_dry=False)

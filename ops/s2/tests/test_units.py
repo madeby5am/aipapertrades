@@ -60,6 +60,7 @@ class TestConfig(unittest.TestCase):
             if e['value'] is None:
                 e['value'] = e.get('options', ['x'])[0]
         raw['frozen'] = True
+        raw['frozen_at'] = '2027-01-18T12:00:00Z'   # TEST value
         Config(raw).assert_final()
 
     def test_documented_decisions_are_in_the_config(self):

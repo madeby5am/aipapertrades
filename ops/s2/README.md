@@ -29,7 +29,8 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
 
 1. **Rules.** `config/season2.json` holds every rule with a status: `decided` (owner), `agreed` (three AIs; owner or freeze
    pending), `provisional` (a build default, not agreed), `open` (no value). `live` mode calls `assert_final()` first and
-   refuses unless every entry is `decided` and `frozen` is true. An `open` value raises `Undecided` wherever code needs it
+   refuses unless every entry is `decided` and `frozen` is JSON `true` with a `frozen_at` time (a string such as
+   `"false"` is refused outright). A provisional entry stays provisional when only its value changes. An `open` value raises `Undecided` wherever code needs it
    (the holiday schedule, the loss rule): nothing falls back to a silent default. Every run records the config hash and
    the list of rules that are not final; dry-run output is labelled provisional.
 2. **Shared data pack** (`datapack.py`, T3): one timestamped pack per slot; refused if any item is stamped after the pack

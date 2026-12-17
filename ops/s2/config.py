@@ -32,6 +32,15 @@ class Config:
         self.raw = raw
         self.path = path
         ents = raw.get('entries')
+        # the freeze is its own gate: only JSON true/false, never a string such as "false" (which Python reads as true)
+        if not isinstance(raw.get('frozen'), bool):
+            raise ConfigError('frozen must be true or false (JSON boolean)')
+        if raw['frozen']:
+            from .canon import utc
+            try:
+                utc(raw.get('frozen_at'))
+            except (TypeError, ValueError):
+                raise ConfigError('a frozen config needs frozen_at: the time of the freeze, with its zone') from None
         if not isinstance(ents, dict) or not ents:
             raise ConfigError('config has no entries')
         for k, e in ents.items():
@@ -66,10 +75,10 @@ class Config:
         return {k: e['status'] for k, e in sorted(self.entries.items()) if e['status'] != 'decided'}
 
     def is_final(self):
-        return bool(self.raw.get('frozen')) and not self.unresolved()
+        return self.raw['frozen'] is True and not self.unresolved()
 
     def assert_final(self):
-        if not self.raw.get('frozen'):
+        if self.raw['frozen'] is not True:
             raise ConfigNotFinal('rules are not frozen (frozen=false)')
         bad = self.unresolved()
         if bad:
@@ -83,5 +92,5 @@ class Config:
         return ps
 
     def label(self):
-        return {'rules_version': self.raw.get('rules_version'), 'config_sha': self.sha, 'frozen': bool(self.raw.get('frozen')),
+        return {'rules_version': self.raw.get('rules_version'), 'config_sha': self.sha, 'frozen': self.raw['frozen'] is True,
                 'final': self.is_final(), 'not_final': self.unresolved()}
