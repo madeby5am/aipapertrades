@@ -4,7 +4,7 @@ import json
 import os
 import tempfile
 
-from . import book, decision, fills, observe, prompt, replay, runner, scenario, schedule
+from . import book, decision, fills, observe, prompt, replay, scenario, schedule
 from .canon import sha
 from .config import DEFAULT, Config, Undecided
 
@@ -18,8 +18,22 @@ ANCHORING_BUILT = False       # T4: anchoring the daily digest to an outside tim
 WATCHDOG_BUILT = False        # an independent watchdog outside the run (ops/SEASON2.md, Nov 19 lessons): not written
 
 
+def _runner_has(name):
+    from . import runner   # imported here: runner imports this module
+    return callable(getattr(runner, name, None))
+
+
+def own_limits():
+    """The AIs' own risk rules (R5) as written in ops/s2/own_limits.json; None while the file does not exist."""
+    if not os.path.exists(OWN_LIMITS):
+        return None
+    with open(OWN_LIMITS) as f:
+        return json.load(f)
+
+
 def _halts_and_borrow_selftest(cfg):
     """Engine self-test on a self-contained test division (no Season 2 rule is used or decided here)."""
+    from . import runner   # imported here: runner imports this module
     R = runner.fill_rules(cfg)
     R['divisions'] = {'t': {'allow': ['stock', 'etf'], 'max_position': 1.0, 'max_leverage': 2.0, 'allow_short': True,
                             'deny_leveraged_etf': False}}
@@ -58,7 +72,7 @@ REQUIREMENTS = [
      'choices': ['depth source (which feed gives order-book depth)', 'size-based estimate formula and its parameters',
                  'whether halts and queue position are part of it (ChatGPT) or covered by fixed costs (Gemini)']},
     {'id': 'run_time_limit', 'source': "ops/SEASON2.md Nov 19 lessons (three AIs, Nov 19): 'a time limit on every step and on the whole run'",
-     'check': lambda cfg: callable(getattr(runner, 'check_run_deadline', None)),
+     'check': lambda cfg: _runner_has('check_run_deadline'),
      'choices': ['whole-run limit (Season 1 used 24 min inside a 30-min job: a precedent, not a Season 2 decision)',
                  'at the limit: AIs not yet sealed recorded as misses and the run completes, or the run stops']},
     {'id': 'watchdog', 'source': "ops/SEASON2.md Nov 19 lessons (three AIs, Nov 19): 'an independent watchdog outside the run'",

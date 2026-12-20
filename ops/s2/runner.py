@@ -15,7 +15,7 @@ import time
 from datetime import date, timedelta
 
 from . import book as B
-from . import datapack, decision, fills, participants, prompt, publish, scoring
+from . import datapack, decision, fills, participants, prompt, publish, readiness, scoring
 from . import observe
 from .canon import iso, sha, utc
 
@@ -30,6 +30,21 @@ class LiveNotReady(Exception):
 
 class DuplicateRun(Exception):
     pass
+
+
+class StateMismatch(Exception):
+    pass
+
+
+def state_from_record(records):
+    """The state the audit record implies (replay of every completed run). The record is the single source of truth."""
+    from . import replay
+    return replay.replay(records, use_corrections=False)['state']
+
+
+def comparable(state):
+    """The parts of a state that the record determines (the runner's own run list is bookkeeping, checked separately)."""
+    return {k: v for k, v in state.items() if k != 'runs'}
 
 
 def new_state(cfg, own_limits=None):
@@ -148,6 +163,16 @@ def apply_run(cfg, state, slot, sealed, quotes, corporate_actions=()):
     return st, events, stand
 
 
+def quote_receipt_problem(q, received_at, max_age_s):
+    """Checked against the runner's own receipt time: a feed may not claim a fetch time after it was received, and a quote
+    older than the fill age limit when received is not used."""
+    if utc(q['fetched_at']) > utc(received_at):
+        return 'fetched_after_received'
+    if (utc(received_at) - utc(q['quote_time'])).total_seconds() > max_age_s:
+        return 'stale_on_receipt'
+    return None
+
+
 def check_corporate_actions(cas):
     """Corporate actions are inputs: each must be a split with a finite ratio > 0 or a dividend with a finite amount >= 0."""
     for ca in cas:
@@ -176,7 +201,6 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
         raise ValueError('mode must be dry_run or live')
     if mode == 'live':
         cfg.assert_final()                                    # fail closed: no live run on proposals
-        from . import readiness                               # (imported here: readiness imports this module)
         rep = readiness.check(cfg, run_dry=False)             # the same gates as `cli.py live`: feeds, scheduler, anchoring, ...
         if not rep['ready_for_live']:
             raise LiveNotReady('not ready: ' + ', '.join(i['id'] for i in rep['items'] if i['blocking'] and not i['ok']))
@@ -184,11 +208,25 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
             raise LiveNotReady('live mode needs the real model transport and a live quote source')
         if publisher is None or getattr(publisher, 'kind', 'local') == 'local':
             raise LiveNotReady('live mode needs a real seal publisher (T2); a local directory is not a publication')
+        if sha(prompt.system_text()) != cfg.get('prompts.approved_system_sha'):
+            raise LiveNotReady('the system prompt on disk is not the approved text')
+        if state['own_limits'] != readiness.own_limits():
+            raise LiveNotReady("the AIs' own risk rules in the state differ from ops/s2/own_limits.json")
     # preflight: every rule the end of the run needs is checked BEFORE any record or call, so an open rule can never stop
     # a run halfway (after its seals are published). Raises Undecided while the loss rule is open.
     cfg.get('scoring.loss_rule')
     slot = utc(slot)
     check_corporate_actions(corporate_actions)                # bad input stops here, before any record or model call
+    # the caller's state must be exactly what the record implies: a state that was never saved after a completed run (a
+    # crash at the wrong moment) would apply that slot twice and make the record impossible to replay
+    if audit.records:
+        expected = state_from_record(audit.records)
+        if expected is not None and sha(comparable(expected)) != sha(comparable(state)):
+            raise StateMismatch('the state given does not match the audit record; rebuild it with state_from_record()')
+    finished = {r['data']['run_id'] for r in audit.records if r['type'] == 'run_end'}
+    done_slots = {r['data']['slot'] for r in audit.records if r['type'] == 'run_start' and r['data']['run_id'] in finished}
+    if iso(slot) in done_slots:
+        raise DuplicateRun(f'slot {iso(slot)} already has a completed run; a crashed run may be retried, a completed one not')
     if state['runs'] and slot < utc(state['runs'][-1]['slot']):
         # a run never goes back in time (equity history, financing); a retry of the SAME slot is allowed
         raise ValueError(f'slot {iso(slot)} is older than the last completed run ({state["runs"][-1]["slot"]})')
@@ -269,12 +307,13 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
         receipt = {'kind': 'none', 'published': False, 'where': 'not published (dry run)', 'manifest_sha': msha, **publish.NOT_ANCHORED}
     else:
         try:
-            receipt = publish.check_receipt(publisher(manifest, msha), msha)
+            receipt = publish.check_receipt(publisher(manifest, msha), msha, live=mode == 'live')
         except Exception as e:
             audit.append('miss', clock(), {'run_id': run_id, 'participant': None, 'reason': 'publish_failed',
                                            'detail': f'{type(e).__name__}: {str(e)[:200]}'})
             raise publish.PublishError(f'seal manifest not published: {e}') from None
-    audit.append('seal_manifest', clock(), {'run_id': run_id, 'manifest': manifest, 'manifest_sha': msha, 'receipt': receipt})
+    published_at = clock()   # the runner's own clock, after the receipt: no quote may be from before this moment
+    audit.append('seal_manifest', published_at, {'run_id': run_id, 'manifest': manifest, 'manifest_sha': msha, 'receipt': receipt})
 
     # ---- only now: one post-decision quote per symbol, the same for everyone ----
     not_before = max(utc(d['sealed_at']) for d, _ in sealed) + timedelta(seconds=cfg.get('fills.min_delay_s'))
@@ -295,12 +334,17 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
         if bad:   # unusable feed data is a data miss for this symbol (orders in it are refused as no_quote, never counted)
             audit.append('miss', clock(), {'run_id': run_id, 'participant': None, 'reason': 'bad_quote', 'symbol': s, 'detail': bad})
             continue
+        received_at = clock()   # the runner's own clock; the feed's fetched_at is only the feed's claim
         q = with_mid(q)
-        if utc(q['fetched_at']) < utc(seals_at):
-            raise decision.SealError(f'quote for {s} fetched before the seals were published')
+        if utc(q['fetched_at']) < utc(published_at):
+            raise decision.SealError(f'quote for {s} fetched before the seal manifest was published')
+        why = quote_receipt_problem(q, received_at, cfg.get('fills.max_quote_age_s'))
+        if why:
+            audit.append('miss', clock(), {'run_id': run_id, 'participant': None, 'reason': 'bad_quote', 'symbol': s, 'detail': why})
+            continue
         q['quote_id'] = fills.quote_id(q)
         quotes[s] = q
-        audit.append('quote', clock(), {'run_id': run_id, 'quote': q})
+        audit.append('quote', clock(), {'run_id': run_id, 'quote': q, 'received_at': iso(received_at)})
     for ca in corporate_actions:
         audit.append('corporate_action', clock(), {'run_id': run_id, **ca})
     new, events, stand = apply_run(cfg, state, slot, sealed, quotes, corporate_actions)

@@ -4,7 +4,7 @@ reviewer, sign-off); replay applies only signed-off data corrections and reports
 decision is never corrected."""
 import json
 
-from . import runner
+from . import decision, runner
 from .audit import verify
 from .canon import canon, sha, utc
 from .config import Config
@@ -65,17 +65,66 @@ def _check_manifest(rid, recs, pub, cfg):
     if d['manifest'] != want or d['manifest_sha'] != want_sha:
         raise ReplayError(f'{rid}: the seal manifest does not match the sealed run')
     try:
-        publish.check_receipt(d['receipt'], want_sha)
+        publish.check_receipt(d['receipt'], want_sha, live=recs[0]['data'].get('mode') == 'live')
     except publish.PublishError as e:
         raise ReplayError(f'{rid}: {e}') from None
+    return ms[0]
+
+
+CORRECTABLE = ('last', 'bid', 'ask', 'adv_usd', 'open_interest', 'volume')   # data only (build choice, fail closed)
+
+
+def _check_decisions(rid, recs, sealed, cfg, state_before):
+    """Every sealed decision must be exactly what its recorded answer (or the benchmark rules) gives: an AI's orders, reasons
+    and summary can never differ from its own words, and a benchmark's orders are re-derived."""
+    from . import decision as D
+    calls = {r['data']['participant']: r['data'] for r in recs if r['type'] == 'model_call'}
+    status = {r['data']['decision']['participant']: r['data'].get('status') for r in recs if r['type'] == 'decision_sealed'}
+    bench = runner.benchmark_orders(cfg, state_before or runner.new_state(cfg, recs[0]['data']['own_limits']), rid)
+    for d, _ in sealed:
+        pid = d['participant']
+        if pid.startswith('bench:'):
+            want, summary = bench.get(pid, []), 'benchmark'
+        else:
+            call = calls.get(pid)
+            parsed = None
+            if status.get(pid) == 'answered' and call and call.get('ok'):
+                try:
+                    parsed = D.parse(call.get('reply') or '', cfg)
+                except Exception:
+                    parsed = None
+            want, summary = (parsed[0], parsed[2]) if parsed else ([], '')
+        if canon(d['orders']) != canon(want) or d['summary'] != summary:
+            raise ReplayError(f'{rid}: {pid}: the sealed orders or summary differ from what its answer gives')
+    prompts = [r['data'] for r in recs if r['type'] == 'prompt']
+    if len({p['system_sha'] for p in prompts}) > 1 or len({p['template_sha'] for p in prompts}) > 1:
+        raise ReplayError(f'{rid}: the AIs did not get the same system prompt and template')
 
 
 def corrections(records):
+    """T6: a correction is applied only when signed off with a real true by the reviewer the rules name
+    (corrections.reviewer, decided). While no reviewer is decided, every correction stays pending, with the reason."""
+    cfgs = [r['data']['raw'] for r in records if r['type'] == 'config']
+    reviewer = None
+    if cfgs:
+        c0 = Config(cfgs[-1])
+        if c0.status('corrections.reviewer') == 'decided':
+            reviewer = c0.get('corrections.reviewer')
     out = {'applied': [], 'pending': []}
     for r in records:
-        if r['type'] == 'correction':
-            c = r['data']
-            (out['applied'] if c.get('signed_off') and c.get('reviewer') else out['pending']).append(c)
+        if r['type'] != 'correction':
+            continue
+        c = r['data']
+        if c.get('signed_off') is not True:
+            why = 'not signed off (signed_off must be true)'
+        elif reviewer is None:
+            why = 'no reviewer is decided in the rules (corrections.reviewer)'
+        elif c.get('reviewer') != reviewer:
+            why = 'signed by someone other than the named reviewer'
+        else:
+            out['applied'].append(c)
+            continue
+        out['pending'].append({**c, 'pending_why': why})
     return out
 
 
@@ -96,6 +145,8 @@ def _apply_quote_corrections(q, corr, seals_at, rejected):
             why = 'nothing to set'
         elif set(new) & set(FIXED_FIELDS):
             why = 'changes ' + ', '.join(sorted(set(new) & set(FIXED_FIELDS)))
+        elif set(new) - set(CORRECTABLE):
+            why = 'only price and volume data can be corrected, not ' + ', '.join(sorted(set(new) - set(CORRECTABLE)))
         else:
             cand = {k: v for k, v in {**q, **new}.items() if k not in ('mid', 'quote_id')}
             why = runner.fills.quote_problem(cand, q['symbol'])
@@ -158,13 +209,24 @@ def _replay_runs(records, applied):
         if {d['participant']: h for d, h in sealed} != pub['data']['seals'] or len(sealed) != len(pub['data']['seals']):
             raise ReplayError(f'{rid}: published seals differ from the sealed decisions')
         _check_seal_links(rid, recs, sealed, next((r for r in recs if r['type'] == 'datapack'), None))
-        _check_manifest(rid, recs, pub, cfg)
+        for d, h in sealed:   # the seals first: an order changed after sealing is a broken seal, whatever else differs
+            decision.verify(d, h)
+        man = _check_manifest(rid, recs, pub, cfg)
+        _check_decisions(rid, recs, sealed, cfg, state)
         quotes, used = {}, set()
         for r in recs:
             if r['type'] == 'quote':
                 if r['seq'] < pub['seq'] or utc(r['data']['quote']['fetched_at']) < utc(pub['at']):
                     raise ReplayError(f'{rid}: a quote was recorded before the seals were published')
                 raw = r['data']['quote']
+                why = runner.fills.quote_problem({k: v for k, v in raw.items() if k not in ('mid', 'quote_id')}, raw.get('symbol'))
+                rec_at = r['data'].get('received_at')
+                if not why and (rec_at is None or utc(raw['fetched_at']) < utc(man['at'])):
+                    why = 'not received after the seal manifest was published'
+                if not why:
+                    why = runner.quote_receipt_problem(raw, rec_at, cfg.get('fills.max_quote_age_s'))
+                if why:
+                    raise ReplayError(f'{rid}: quote {raw.get("symbol")}: {why}')
                 # never trust derived fields: recompute the mid from bid/ask/last and check the quote's own hash
                 if runner.fills.quote_id({k: v for k, v in raw.items() if k != 'quote_id'}) != raw.get('quote_id') or \
                         runner.with_mid({k: v for k, v in raw.items() if k not in ('mid', 'quote_id')}).get('mid') != raw.get('mid'):
@@ -175,6 +237,10 @@ def _replay_runs(records, applied):
                     out['used_corrections'].add(q['corrected_by'])
                 quotes[q['symbol']] = q
         cas = [{k: r['data'][k] for k in ('symbol', 'kind', 'amount')} for r in recs if r['type'] == 'corporate_action' and 'participant' not in r['data']]
+        try:
+            runner.check_corporate_actions(cas)
+        except ValueError as e:
+            raise ReplayError(f'{rid}: {e}') from None
         state, events, stand = runner.apply_run(cfg, state, start['slot'], sealed, quotes, cas)
         rec = stand_rec['data']
         out['runs'] += 1
@@ -182,13 +248,16 @@ def _replay_runs(records, applied):
         recorded = [(r['type'], r['data']) for r in recs if r['type'] in RUN_EVENT_TYPES and _from_apply_run(r)]
         replayed = [(e['kind'], json.loads(canon({'run_id': rid, **{k: v for k, v in e.items() if k != 'kind'}}))) for e in events]
         ev_diff = _event_diff(recorded, replayed)
-        same = sha(stand) == rec['sha'] and not ev_diff
+        if sha(rec['standings']) != rec['sha']:
+            raise ReplayError(f'{rid}: the recorded standings do not match their own hash')
+        same = sha(stand) == rec['sha'] and canon(stand) == canon(rec['standings']) and not ev_diff
         out['matches'] += same
         if not same:
             out['mismatches'].append({'run_id': rid, 'recorded_sha': rec['sha'], 'replayed_sha': sha(stand),
                                       'changes': diff(rec['standings'], stand), 'event_changes': ev_diff,
                                       'corrections_in_run': sorted(used)})
         out['final_standings'] = stand
+    out['state'] = state
     return out
 
 
@@ -202,7 +271,7 @@ def replay(records, use_corrections=True):
     out = {'runs': base['runs'], 'matches': base['matches'], 'mismatches': base['mismatches'], 'incomplete': base['incomplete'],
            'deterministic': not base['mismatches'], 'pending_corrections': corr['pending'], 'corrections_applied': [], 'affected': [],
            'rejected_corrections': [], 'unmatched_corrections': [],
-           'final_standings': base.get('final_standings')}
+           'final_standings': base.get('final_standings'), 'state': base.get('state')}
     if use_corrections and corr['applied']:
         fixed = _replay_runs(records, corr['applied'])
         # only the corrections that really changed a quote count as applied; the rest are listed with the reason

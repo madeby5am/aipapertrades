@@ -16,6 +16,16 @@ def scn():
     return copy.deepcopy(SCN)
 
 
+REVIEWER = 'TEST REVIEWER'
+
+
+def scn_with_reviewer():
+    """The golden scenario with a reviewer named in its rules: a TEST value, so that signed corrections can be applied."""
+    s = scn()
+    s['config_overrides']['corrections.reviewer'] = {'value': REVIEWER, 'status': 'decided', 'source': 'TEST fixture'}
+    return s
+
+
 def cfg(extra=None):
     o = dict(SCN['config_overrides'])
     o.update(extra or {})

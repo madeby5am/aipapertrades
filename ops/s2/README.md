@@ -68,6 +68,18 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
     and reported, tokens, cost, attempts, latency, the reply, misses, refusals, quotes, fills, standings). Changing,
     removing or reordering a line breaks the chain.
 
+## The record is the source of truth (Dec 20)
+
+`run_checkin` refuses a state that differs from what the audit record implies (`StateMismatch`); rebuild it with
+`runner.state_from_record(records)`. A slot whose run already completed is never run again (`DuplicateRun`); a crashed,
+incomplete run may still be retried (how retries should work is an owner decision). Quotes must be fetched and received
+(by the runner's own clock) after the seal manifest was published, and not be stale on receipt. Replay also re-validates
+every recorded quote and corporate action, re-derives every sealed decision from the AI's recorded answer (or the
+benchmark rules), checks the stored standings content, and that all AIs got the same system prompt and template.
+Corrections apply only with `signed_off: true` from the reviewer named in `corrections.reviewer` (still open, so none
+applies today) and only to price and volume fields (a fail-closed build choice). Live mode also requires the prompt on
+disk to be the approved text and the state's own risk rules to equal `ops/s2/own_limits.json`.
+
 ## Seal publication and the daily digest (`publish.py`, T2, T4: proposals, owner approval pending)
 
 After the seals are recorded and BEFORE any quote is fetched, the runner builds a deterministic seal manifest (the seals,
@@ -77,7 +89,8 @@ daily digest (`publication.anchor_service`) are open rules, and no real publishe
 refuses. `LocalDirPublisher` (dry runs) writes the manifest to a local folder and says it is not a publication. Replay
 checks each run's manifest. `cli.py digest --audit FILE --day YYYY-MM-DD` gives a day's deterministic fingerprint.
 No time in a manifest, receipt or digest is an independently verified timestamp: all are self-reported, and
-`outside_timestamp` stays null; a receipt that claims one is refused.
+`outside_timestamp` stays null. A receipt is an allowlist: it must say `outside_timestamp: null` and `anchored: false`
+explicitly, unknown fields (such as a "verified" claim) are refused, and in live mode it must be a real publication.
 
 ## Replay and corrections (`replay.py`, T4, T6)
 

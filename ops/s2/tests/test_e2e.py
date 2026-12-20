@@ -129,6 +129,8 @@ class TestReplayDetectsChanges(unittest.TestCase):
             replay.replay(self.rechain(recs))
 
     def test_corrections_need_signoff_and_report_affected_scores(self):
+        from s2.tests.helpers import scn_with_reviewer
+        _, _, self.audit, _ = scenario.run(scn_with_reviewer(), tmp())
         q = next(r for r in self.audit.records if r['type'] == 'quote' and r['data']['quote']['symbol'] == 'BTC-USD')['data']['quote']
         tgt = {'type': 'quote', 'quote_id': q['quote_id']}
         self.audit.append('correction', '2027-02-09T00:00:00Z', replay.correction('C-1', tgt, {'last': 90000.0}, 'bad tick'))

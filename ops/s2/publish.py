@@ -52,12 +52,23 @@ class LocalDirPublisher:
                 'ref': os.path.basename(path), 'manifest_sha': manifest_sha, **NOT_ANCHORED}
 
 
-def check_receipt(receipt, manifest_sha):
+RECEIPT_KEYS = {'kind', 'published', 'where', 'ref', 'manifest_sha', 'outside_timestamp', 'anchored', 'note'}
+
+
+def check_receipt(receipt, manifest_sha, live=False):
+    """An allowlist, not a denylist: only known keys; it must say explicitly that it is not anchored and carries no outside
+    timestamp (no build can verify a proof yet); in live mode it must be a real publication."""
     if not isinstance(receipt, dict) or receipt.get('manifest_sha') != manifest_sha:
         raise PublishError('the publisher returned no receipt for this manifest')
-    if receipt.get('outside_timestamp') is not None or receipt.get('anchored'):
-        # no build can verify an anchoring proof yet, so a receipt may not claim one
-        raise PublishError('a receipt may not claim an outside timestamp: no proof can be verified in this build')
+    extra = set(receipt) - RECEIPT_KEYS
+    if extra:
+        raise PublishError('unknown receipt fields (no unverified claims are recorded): ' + ', '.join(sorted(extra)))
+    if 'outside_timestamp' not in receipt or receipt['outside_timestamp'] is not None or receipt.get('anchored', None) is not False:
+        raise PublishError('a receipt must say outside_timestamp null and anchored false: no proof can be verified in this build')
+    if not isinstance(receipt.get('published'), bool) or not isinstance(receipt.get('kind'), str):
+        raise PublishError('a receipt needs kind (text) and published (true/false)')
+    if live and (receipt['published'] is not True or receipt['kind'] in ('none', 'local')):
+        raise PublishError('live mode needs a real publication receipt')
     return receipt
 
 

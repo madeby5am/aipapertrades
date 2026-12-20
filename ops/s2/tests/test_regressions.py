@@ -156,15 +156,16 @@ class TestReplayWithCorrections(unittest.TestCase):
             f.writelines(json.dumps(r) + '\n' for r in recs)
         log = AuditLog(path)                        # ... and add a signed correction on run 1
         log.append('correction', '2027-02-09T00:00:00Z', replay.correction('C-9', {'type': 'quote', 'quote_id': q1['quote_id']},
-                                                                           {'last': 94000.0}, 'tick', reviewer='TEST', signed_off=True))
+                                                                           {'last': 94000.0}, 'tick', reviewer='TEST REVIEWER', signed_off=True))
         with self.assertRaisesRegex(replay.ReplayError, 'QQQ does not match its own quote_id'):
             replay.replay(log.records)     # the edited quote no longer matches its own hash, correction or not
 
     def test_a_correction_alone_keeps_the_record_deterministic(self):
-        _, _, audit, _ = scenario.run(scn(), tmp())
+        from s2.tests.helpers import scn_with_reviewer
+        _, _, audit, _ = scenario.run(scn_with_reviewer(), tmp())
         q = next(r for r in audit.records if r['type'] == 'quote' and r['data']['quote']['symbol'] == 'BTC-USD')['data']['quote']
         audit.append('correction', '2027-02-09T00:00:00Z', replay.correction('C-1', {'type': 'quote', 'quote_id': q['quote_id']},
-                                                                             {'last': 90000.0}, 'tick', reviewer='TEST', signed_off=True))
+                                                                             {'last': 90000.0}, 'tick', reviewer='TEST REVIEWER', signed_off=True))
         rp = replay.replay(audit.records)
         self.assertTrue(rp['deterministic'])
         # run 1: the BTC fill lines change (corrected price) but not its equity; run 2 marks the larger position
@@ -725,11 +726,12 @@ class TestBilledMissesAreBudgeted(unittest.TestCase):
 
 class TestCorrectionsAreChecked(unittest.TestCase):
     def setUp(self):
-        _, _, self.audit, _ = scenario.run(scn(), tmp())
+        from s2.tests.helpers import scn_with_reviewer
+        _, _, self.audit, _ = scenario.run(scn_with_reviewer(), tmp())
         self.q = next(r for r in self.audit.records if r['type'] == 'quote' and r['data']['quote']['symbol'] == 'BTC-USD')['data']['quote']
 
     def signed(self, ticket, new):
-        c = replay.correction(ticket, {'type': 'quote', 'quote_id': self.q['quote_id']}, {'last': 1.0}, 't', reviewer='T', signed_off=True)
+        c = replay.correction(ticket, {'type': 'quote', 'quote_id': self.q['quote_id']}, {'last': 1.0}, 't', reviewer='TEST REVIEWER', signed_off=True)
         c['set'] = new          # written past the helper, as a forged or careless record would be
         self.audit.append('correction', '2027-02-09T00:00:00Z', c)
 
@@ -742,11 +744,12 @@ class TestCorrectionsAreChecked(unittest.TestCase):
         self.assertEqual(rp['corrections_applied'], [])
         self.assertEqual(rp['affected'], [])
         self.assertEqual({r['ticket']: r['why'] for r in rp['rejected_corrections']},
-                         {'C-1': 'bad_bid', 'C-2': 'bad_bid', 'C-3': 'changes symbol', 'C-4': 'fetched before the seals'})
+                         {'C-1': 'bad_bid', 'C-2': 'bad_bid', 'C-3': 'changes symbol',
+                          'C-4': 'only price and volume data can be corrected, not fetched_at'})
 
     def test_unmatched_corrections_are_not_listed_as_applied(self):
         self.audit.append('correction', '2027-02-09T00:00:00Z',
-                          replay.correction('C-9', {'type': 'quote', 'quote_id': 'f' * 64}, {'last': 1.0}, 't', reviewer='T', signed_off=True))
+                          replay.correction('C-9', {'type': 'quote', 'quote_id': 'f' * 64}, {'last': 1.0}, 't', reviewer='TEST REVIEWER', signed_off=True))
         rp = replay.replay(self.audit.records)
         self.assertEqual((rp['corrections_applied'], rp['unmatched_corrections']), ([], ['C-9']))
 
@@ -825,8 +828,9 @@ class TestTimeOnlyMovesForward(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'older than the last completed run'):
             slot_run(c, st, audit, None, 0, transport=tr)
         self.assertEqual(len(audit.records), n)
-        slot_run(c, st, audit, None, 1, transport=tr)           # the same slot again (a retry) is allowed: -r2
-        self.assertEqual(audit.of('run_start')[-1]['data']['run_id'], 's2-2027-02-08T15:30:00Z-r2')
+        with self.assertRaisesRegex(runner.DuplicateRun, 'already has a completed run'):
+            slot_run(c, st, audit, None, 1, transport=tr)       # a COMPLETED slot is never run again (Dec 20 review)
+        self.assertEqual(len(audit.records), n)
 
     def test_financing_never_charges_a_day_twice(self):
         c = cfg()
