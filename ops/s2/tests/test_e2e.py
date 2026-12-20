@@ -101,12 +101,8 @@ class TestReplayDetectsChanges(unittest.TestCase):
         _, _, self.audit, _ = scenario.run(scn(), tmp())
 
     def rechain(self, recs):
-        prev = '0' * 64
-        for r in recs:
-            r['prev'] = prev
-            r['hash'] = sha({k: r[k] for k in ('seq', 'type', 'at', 'data', 'prev')})
-            prev = r['hash']
-        return recs
+        from s2.tests.helpers import reforge
+        return reforge(recs)
 
     def test_a_changed_quote_changes_the_replay(self):
         recs = json.loads(json.dumps(self.audit.records))

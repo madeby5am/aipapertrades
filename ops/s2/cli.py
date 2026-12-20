@@ -33,6 +33,9 @@ def main(argv=None):
     sub.add_parser('estimate')
     rd = sub.add_parser('readiness')
     rd.add_argument('--json', action='store_true')
+    dg = sub.add_parser('digest')
+    dg.add_argument('--audit', required=True)
+    dg.add_argument('--day', required=True, help='UTC day, YYYY-MM-DD')
     sub.add_parser('live')
     a = ap.parse_args(argv)
 
@@ -63,6 +66,10 @@ def main(argv=None):
         rep = readiness.check()
         print(json.dumps(rep, indent=1, sort_keys=True, default=str) if a.json else readiness.text(rep))
         return 0 if rep['ready_for_live'] else 1
+    elif a.cmd == 'digest':
+        from s2 import publish
+        dgst, h = publish.daily_digest(AuditLog(a.audit).records, a.day)
+        print(json.dumps({'digest': dgst, 'sha256': h}, indent=1, sort_keys=True))
     elif a.cmd == 'live':
         rep = readiness.check(run_dry=False)
         print(readiness.text(rep))

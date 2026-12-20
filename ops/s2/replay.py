@@ -50,6 +50,26 @@ def _event_diff(recorded, replayed, limit=20):
     return out
 
 
+def _check_manifest(rid, recs, pub, cfg):
+    """T2: each completed run has one seal manifest, written after its seals and before its first quote, that matches the
+    seals, the config, the data pack and the audit chain at the moment of sealing. A receipt may not claim an outside
+    timestamp (none can be verified in this build)."""
+    from . import publish
+    ms = [r for r in recs if r['type'] == 'seal_manifest']
+    quotes = [r['seq'] for r in recs if r['type'] == 'quote']
+    if len(ms) != 1 or ms[0]['seq'] < pub['seq'] or (quotes and ms[0]['seq'] > min(quotes)):
+        raise ReplayError(f'{rid}: no single seal manifest between the seals and the first quote')
+    d = ms[0]['data']
+    pack = next(r for r in recs if r['type'] == 'datapack')['data']['sha']
+    want, want_sha = publish.seal_manifest(rid, recs[0]['data']['slot'], pub['data']['seals'], cfg.sha, pack, pub['hash'])
+    if d['manifest'] != want or d['manifest_sha'] != want_sha:
+        raise ReplayError(f'{rid}: the seal manifest does not match the sealed run')
+    try:
+        publish.check_receipt(d['receipt'], want_sha)
+    except publish.PublishError as e:
+        raise ReplayError(f'{rid}: {e}') from None
+
+
 def corrections(records):
     out = {'applied': [], 'pending': []}
     for r in records:
@@ -123,7 +143,7 @@ def _replay_runs(records, applied):
             # the runner stopped before standings (crash, timeout): it changed no books, so replay skips it and says so.
             # The runner writes fill, financing and run_end records only after a run is complete and right before its
             # standings, so a run that has them but no standings was cut afterwards: that is never accepted.
-            done = [r['type'] for r in recs if r['type'] in ('fill', 'financing', 'run_end')
+            done = [r['type'] for r in recs if r['type'] in ('fill', 'financing', 'run_end', 'standings')
                     or (r['type'] == 'refusal' and 'seal' in r['data'])
                     or (r['type'] == 'corporate_action' and 'participant' in r['data'])]
             if done:
@@ -138,6 +158,7 @@ def _replay_runs(records, applied):
         if {d['participant']: h for d, h in sealed} != pub['data']['seals'] or len(sealed) != len(pub['data']['seals']):
             raise ReplayError(f'{rid}: published seals differ from the sealed decisions')
         _check_seal_links(rid, recs, sealed, next((r for r in recs if r['type'] == 'datapack'), None))
+        _check_manifest(rid, recs, pub, cfg)
         quotes, used = {}, set()
         for r in recs:
             if r['type'] == 'quote':

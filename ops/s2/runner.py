@@ -15,7 +15,7 @@ import time
 from datetime import date, timedelta
 
 from . import book as B
-from . import datapack, decision, fills, participants, prompt, scoring
+from . import datapack, decision, fills, participants, prompt, publish, scoring
 from . import observe
 from .canon import iso, sha, utc
 
@@ -170,7 +170,8 @@ def with_mid(q):
 
 # ---------------- one check-in ----------------
 
-def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack, clock, keys=None, run_id=None, corporate_actions=()):
+def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack, clock, keys=None, run_id=None, corporate_actions=(),
+                publisher=None):
     if mode not in ('dry_run', 'live'):
         raise ValueError('mode must be dry_run or live')
     if mode == 'live':
@@ -181,6 +182,8 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
             raise LiveNotReady('not ready: ' + ', '.join(i['id'] for i in rep['items'] if i['blocking'] and not i['ok']))
         if getattr(quote_source, 'fixture', False) or not callable(transport) or transport is not participants.urllib_transport:
             raise LiveNotReady('live mode needs the real model transport and a live quote source')
+        if publisher is None or getattr(publisher, 'kind', 'local') == 'local':
+            raise LiveNotReady('live mode needs a real seal publisher (T2); a local directory is not a publication')
     # preflight: every rule the end of the run needs is checked BEFORE any record or call, so an open rule can never stop
     # a run halfway (after its seals are published). Raises Undecided while the loss rule is open.
     cfg.get('scoring.loss_rule')
@@ -260,6 +263,18 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
         sealed.append((dec, h))
     seals_at = clock()
     audit.append('seals_published', seals_at, {'run_id': run_id, 'seals': {d['participant']: h for d, h in sealed}})
+    # T2: the manifest of these seals goes out BEFORE any post-decision quote is fetched. If publishing fails, nothing fills.
+    manifest, msha = publish.seal_manifest(run_id, iso(slot), {d['participant']: h for d, h in sealed}, cfg.sha, psha, audit.head)
+    if publisher is None:   # dry runs only (live refuses above)
+        receipt = {'kind': 'none', 'published': False, 'where': 'not published (dry run)', 'manifest_sha': msha, **publish.NOT_ANCHORED}
+    else:
+        try:
+            receipt = publish.check_receipt(publisher(manifest, msha), msha)
+        except Exception as e:
+            audit.append('miss', clock(), {'run_id': run_id, 'participant': None, 'reason': 'publish_failed',
+                                           'detail': f'{type(e).__name__}: {str(e)[:200]}'})
+            raise publish.PublishError(f'seal manifest not published: {e}') from None
+    audit.append('seal_manifest', clock(), {'run_id': run_id, 'manifest': manifest, 'manifest_sha': msha, 'receipt': receipt})
 
     # ---- only now: one post-decision quote per symbol, the same for everyone ----
     not_before = max(utc(d['sealed_at']) for d, _ in sealed) + timedelta(seconds=cfg.get('fills.min_delay_s'))

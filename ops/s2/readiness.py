@@ -13,7 +13,8 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OWN_LIMITS = os.path.join(HERE, 'own_limits.json')
 LIVE_FEEDS_BUILT = False      # live quote feed with bid/ask and volume, and the live data/news pack builder: not written yet
 SCHEDULER_BUILT = False       # a GitHub Actions workflow for Season 2: deliberately not created (no production schedule changes)
-ANCHORING_BUILT = False       # publishing seals/audit and anchoring to an outside timestamp (OpenTimestamps, T4)
+PUBLISHER_BUILT = False       # T2: a real (non-local) seal publisher for the destination the owner chooses: not written
+ANCHORING_BUILT = False       # T4: anchoring the daily digest to an outside timestamp and VERIFYING its proof: not written
 WATCHDOG_BUILT = False        # an independent watchdog outside the run (ops/SEASON2.md, Nov 19 lessons): not written
 
 
@@ -112,7 +113,12 @@ def check(cfg=None, run_dry=True):
     add('own_risk_rules', os.path.exists(OWN_LIMITS), 'R5: each AI writes its own risk rules (ops/s2/own_limits.json)')
     add('live_feeds', LIVE_FEEDS_BUILT, 'live quotes with bid/ask, volume (ADV) and option OI, plus the shared data/news pack builder')
     add('scheduler', SCHEDULER_BUILT, 'Season 2 workflow (deliberately not created in this build)')
-    add('seal_publication_and_anchoring', ANCHORING_BUILT, 'publish seal hashes before fills and anchor daily audit files (OpenTimestamps)')
+    add('seal_publication', PUBLISHER_BUILT and cfg.status('publication.seal_destination') == 'decided',
+        'T2 (proposal): the runner already builds each seal manifest and refuses to fill without a publisher receipt; '
+        'missing: the destination (publication.seal_destination, open) and a real publisher for it')
+    add('outside_timestamp_anchoring', ANCHORING_BUILT and cfg.status('publication.anchor_service') == 'decided',
+        'T4 (proposal): daily digests exist (cli.py digest) but are NOT anchored; missing: the service '
+        '(publication.anchor_service, open), anchoring, and verifying the proof. No time here is an outside timestamp')
     for req in REQUIREMENTS:
         choices = list(req['choices'])
         try:

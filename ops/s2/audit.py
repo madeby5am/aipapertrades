@@ -9,7 +9,7 @@ import os
 from .canon import canon, iso, sha
 
 TYPES = {'run_start', 'config', 'datapack', 'prompt', 'model_call', 'miss', 'decision_sealed', 'seals_published', 'quote',
-         'fill', 'refusal', 'financing', 'corporate_action', 'standings', 'budget', 'correction', 'run_end', 'note'}
+         'seal_manifest', 'fill', 'refusal', 'financing', 'corporate_action', 'standings', 'budget', 'correction', 'run_end', 'note'}
 GENESIS = '0' * 64
 
 

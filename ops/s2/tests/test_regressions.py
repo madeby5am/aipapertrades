@@ -534,12 +534,8 @@ class TestReplayComparesEveryLine(unittest.TestCase):
         recs = json.loads(json.dumps(audit.records))
         f = next(r for r in recs if r['type'] == 'fill' and r['data']['participant'] == 'claude')
         f['data']['price'] = 1.0
-        prev = '0' * 64
-        for r in recs:
-            r['prev'] = prev
-            r['hash'] = replay.sha({k: r[k] for k in ('seq', 'type', 'at', 'data', 'prev')})
-            prev = r['hash']
-        rp = replay.replay(recs)
+        from s2.tests.helpers import reforge
+        rp = replay.replay(reforge(recs))
         self.assertFalse(rp['deterministic'])
         m = rp['mismatches'][0]
         self.assertEqual(m['changes'], [])                     # the standings alone would not have shown it

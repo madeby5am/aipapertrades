@@ -490,6 +490,16 @@
       "value": true,
       "status": "agreed",
       "source": "T6 public correction protocol (ticket, diff, affected scores, reviewer sign-off)"
+    },
+    "publication.seal_destination": {
+      "value": null,
+      "status": "open",
+      "source": "T2 'hash published before the fill' (Nov 1 plan, owner approval pending): WHERE each run's seal manifest is published before any fill (for example a public file in this repo, the site, or an outside service) is not decided. Until it is, and a publisher for it exists, live mode stays closed."
+    },
+    "publication.anchor_service": {
+      "value": null,
+      "status": "open",
+      "source": "T4 'fingerprints anchored to an outside timestamp (OpenTimestamps)' (Nov 1 plan, owner approval pending): the service, what is anchored (the daily digest of ops/s2/publish.py) and how a proof is verified are not decided or built."
     }
   }
 }

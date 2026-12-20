@@ -68,6 +68,17 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
     and reported, tokens, cost, attempts, latency, the reply, misses, refusals, quotes, fills, standings). Changing,
     removing or reordering a line breaks the chain.
 
+## Seal publication and the daily digest (`publish.py`, T2, T4: proposals, owner approval pending)
+
+After the seals are recorded and BEFORE any quote is fetched, the runner builds a deterministic seal manifest (the seals,
+config hash, data-pack hash and the audit chain head at that moment) and hands it to a publisher; if publishing fails,
+nothing fills. Where it is published (`publication.seal_destination`) and which outside timestamp service anchors the
+daily digest (`publication.anchor_service`) are open rules, and no real publisher or anchoring exists yet, so live mode
+refuses. `LocalDirPublisher` (dry runs) writes the manifest to a local folder and says it is not a publication. Replay
+checks each run's manifest. `cli.py digest --audit FILE --day YYYY-MM-DD` gives a day's deterministic fingerprint.
+No time in a manifest, receipt or digest is an independently verified timestamp: all are self-reported, and
+`outside_timestamp` stays null; a receipt that claims one is refused.
+
 ## Replay and corrections (`replay.py`, T4, T6)
 
 `replay()` rebuilds every run from the audit record alone with the same `apply_run()` the runner used, checks every seal,
