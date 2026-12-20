@@ -9,8 +9,8 @@ SYSTEM_FILE = os.path.join(HERE, 'prompts', 'system_v1.txt')
 NAME_MARK, BOOKS_MARK = '<<NAME>>', '<<BOOKS>>'
 
 
-def system_text(path=SYSTEM_FILE):
-    with open(path) as f:
+def system_text(path=None):
+    with open(path or SYSTEM_FILE) as f:   # read at call time, so the file checked is always the current SYSTEM_FILE
         return f.read()
 
 

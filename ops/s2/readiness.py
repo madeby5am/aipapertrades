@@ -4,7 +4,8 @@ import json
 import os
 import tempfile
 
-from . import observe, replay, scenario, schedule
+from . import book, decision, fills, observe, prompt, replay, runner, scenario, schedule
+from .canon import sha
 from .config import DEFAULT, Config, Undecided
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,6 +14,60 @@ OWN_LIMITS = os.path.join(HERE, 'own_limits.json')
 LIVE_FEEDS_BUILT = False      # live quote feed with bid/ask and volume, and the live data/news pack builder: not written yet
 SCHEDULER_BUILT = False       # a GitHub Actions workflow for Season 2: deliberately not created (no production schedule changes)
 ANCHORING_BUILT = False       # publishing seals/audit and anchoring to an outside timestamp (OpenTimestamps, T4)
+WATCHDOG_BUILT = False        # an independent watchdog outside the run (ops/SEASON2.md, Nov 19 lessons): not written
+
+
+def _halts_and_borrow_selftest(cfg):
+    """Engine self-test on a self-contained test division (no Season 2 rule is used or decided here)."""
+    R = runner.fill_rules(cfg)
+    R['divisions'] = {'t': {'allow': ['stock', 'etf'], 'max_position': 1.0, 'max_leverage': 2.0, 'allow_short': True,
+                            'deny_leveraged_etf': False}}
+    q = {'symbol': 'X', 'asset_class': 'stock', 'last': 10.0, 'bid': 9.99, 'ask': 10.01, 'source': 'selftest', 'adv_usd': 1e12,
+         'quote_time': '2027-01-01T15:00:40Z', 'fetched_at': '2027-01-01T15:00:42Z'}
+    run = lambda act, **f: fills.execute(book.new_book(100000), {'division': 't', 'action': act, 'symbol': 'X', 'amount': 1000},  # noqa: E731
+                                         dict(q, **f), '2027-01-01T15:00:00Z', '2027-01-01T15:00:42Z', R)[1]
+    want = [(run('buy', halted=True), 'halted'), (run('short', halted=True, borrow_available=True), 'halted'),
+            (run('short', borrow_available=False), 'borrow_unavailable'), (run('short'), 'borrow_unknown')]
+    ok = all(r['status'] == 'refused' and r['reason'] == why and r['counted'] is False for r, why in want)
+    return ok and run('short', borrow_available=True)['status'] == 'filled' and run('buy', halted=False)['status'] == 'filled'
+
+
+# Launch requirements from the written plan that the first build did not cover (readiness review, Dec 17). Their sources are
+# PROPOSALS: the Nov 1 plan (ops/SEASON2.md) is headed "owner's approval pending" and the Oct 31 items were agreed by the
+# three AIs, not approved by the owner. Listing them here only makes live mode wait for them; it decides nothing. Each check
+# looks at the code itself (a capability or an offline self-test), so an item cannot pass until the behaviour exists.
+# 'choices' lists what must be decided before the behaviour can be built without guessing.
+REQUIREMENTS = [
+    {'id': 'option_expiry', 'source': "three-AI proposal, Oct 31 (ops/review/SEASON2_DECISIONS.md): corporate actions incl. 'expiries handled'; owner approval pending",
+     'check': lambda cfg: callable(getattr(book, 'settle_expired_options', None)),
+     'choices': ["settlement price: the underlying's official close on expiry day, or the last trade before expiry",
+                 'in-the-money options: settled in cash at intrinsic value, or exercised into shares',
+                 'when settlement runs: the first check-in after the close of expiry day, or a dedicated run']},
+    {'id': 'limit_stop_orders', 'source': 'R2, three-AI proposal, Oct 31: limit orders fill only when the market trades through the limit '
+                                         'with volume after the order, partial fills possible; owner approval pending',
+     'check': lambda cfg: {'limit', 'stop'} <= set(decision.ACTIONS) | set(getattr(decision, 'ORDER_TYPES', ())),
+     'choices': ['fill price: the limit price, or the trade-through price', 'partial-fill size: what share of the volume traded after the order',
+                 'order lifetime: this check-in only, end of day, or good-till-cancelled', 'stop orders: allowed at all, trigger price, fill rule']},
+    {'id': 'halts_and_borrow_failures', 'source': 'T7 in the Nov 1 plan (owner approval pending): golden-test simulator incl. halts and borrow '
+                                                 'failures; hard-to-borrow names (three-AI proposal, Oct 31)',
+     'check': _halts_and_borrow_selftest, 'choices': []},
+    {'id': 'market_impact', 'source': "ops/SEASON2.md Realism: 'market impact from live order-book depth where available, labelled "
+                                      "size-based estimate elsewhere' (Nov 1 plan, owner approval pending; ChatGPT's model: 'to settle before launch')",
+     'check': lambda cfg: callable(getattr(fills, 'market_impact', None)),
+     'choices': ['depth source (which feed gives order-book depth)', 'size-based estimate formula and its parameters',
+                 'whether halts and queue position are part of it (ChatGPT) or covered by fixed costs (Gemini)']},
+    {'id': 'run_time_limit', 'source': "ops/SEASON2.md Nov 19 lessons (three AIs, Nov 19): 'a time limit on every step and on the whole run'",
+     'check': lambda cfg: callable(getattr(runner, 'check_run_deadline', None)),
+     'choices': ['whole-run limit (Season 1 used 24 min inside a 30-min job: a precedent, not a Season 2 decision)',
+                 'at the limit: AIs not yet sealed recorded as misses and the run completes, or the run stops']},
+    {'id': 'watchdog', 'source': "ops/SEASON2.md Nov 19 lessons (three AIs, Nov 19): 'an independent watchdog outside the run'",
+     'check': lambda cfg: WATCHDOG_BUILT,
+     'choices': ["what it watches (missed slots, stale audit record, failed runs) and whom it alerts (the owner's private channel)"]},
+    {'id': 'event_checkins', 'source': 'R4, three-AI proposal, Oct 31: event check-ins within 15 minutes of a big event; owner approval pending',
+     'check': lambda cfg: callable(getattr(schedule, 'event_slots', None)),
+     'choices': ['data source and polling interval for the S&P 500 / Nasdaq / VIX moves',
+                 'what counts as a central-bank surprise and which timestamped source defines it']},
+]
 
 MANUAL = [
     'Owner: add ANTHROPIC_API_KEY (and confirm GEMINI/OPENAI keys) as GitHub Actions secrets himself; no chat handles a key (T1).',
@@ -58,6 +113,23 @@ def check(cfg=None, run_dry=True):
     add('live_feeds', LIVE_FEEDS_BUILT, 'live quotes with bid/ask, volume (ADV) and option OI, plus the shared data/news pack builder')
     add('scheduler', SCHEDULER_BUILT, 'Season 2 workflow (deliberately not created in this build)')
     add('seal_publication_and_anchoring', ANCHORING_BUILT, 'publish seal hashes before fills and anchor daily audit files (OpenTimestamps)')
+    for req in REQUIREMENTS:
+        choices = list(req['choices'])
+        try:
+            ok = bool(req['check'](cfg))
+        except Exception as e:   # a failing self-test is a failed requirement, never a pass
+            ok = False
+            choices.append(f'self-test error: {type(e).__name__}: {str(e)[:120]}')
+        add(req['id'], ok, 'built and self-tested' if ok else
+            'not built. Source: ' + req['source'] + ('. Decide first: ' + '; '.join(choices) if choices else ''))
+    try:
+        text = prompt.system_text()
+        approved = (cfg.status('prompts.approved_system_sha') == 'decided' and cfg.get('prompts.approved_system_sha') == sha(text)
+                    and 'DRAFT' not in text)
+        add('prompt_approved', approved, 'the approved hash matches the prompt text' if approved else
+            f'prompt text sha256 {sha(text)[:16]}... is not the approved one (prompts.approved_system_sha) or is still marked DRAFT')
+    except Exception as e:
+        add('prompt_approved', False, f'cannot verify the prompt: {type(e).__name__}')
     lic = open(os.path.join(ROOT, 'LICENSE')).read()
     add('license_lists_s2', 'ops/s2/' in lic, 'LICENSE part 1 lists the Season 2 runner files', blocking=False)
     if run_dry:

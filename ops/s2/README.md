@@ -54,7 +54,8 @@ Also `report --audit FILE` (budget and uptime from the record), `estimate` (pre-
    options only at bid/ask; commissions by asset class; delayed feeds; liquidity (1% of ADV, options OI >= 500, nonzero bid,
    spread <= 10% of mid, contracts cap) (R3); division limits and each AI's own written limits are checked **after** the
    trade on a copy, and a breaking order is refused and counted (R5). Data misses (no quote) are never counted against an AI.
-   An exit above 1% of ADV is never counted either; by default it fills up to the cap (`liquidity.closing_over_adv`,
+   A halted market fills nothing, and a short needs the feed to report borrow (`halted`, `borrow_available`); neither is
+   counted against the AI (T7 in the Nov 1 plan, a proposal). An exit above 1% of ADV is never counted either; by default it fills up to the cap (`liquidity.closing_over_adv`,
    provisional). Ranks use the unrounded score (the rules name no rounding); `score` is the 6-decimal display value.
    Malformed orders are listed as `invalid_order` and never counted as refused attempts (R5 counts limit breaks), so the
    uptime report's `counted_refused_attempts` always equals the books'.

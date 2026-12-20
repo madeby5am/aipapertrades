@@ -29,7 +29,7 @@ def quote_problem(q, symbol):
             return f'bad_{k}'
     if not any(q.get(k) for k in PRICE_FIELDS):
         return 'no_price'
-    for k in ('delayed', 'leveraged'):                       # flags must be real booleans: the string "false" is truthy
+    for k in ('delayed', 'leveraged', 'halted', 'borrow_available'):   # flags must be real booleans ("false" is truthy)
         if k in q and not isinstance(q[k], bool):
             return f'bad_{k}'
     for k, v in q.items():                                   # any other field must also fit the record's canonical form
@@ -101,6 +101,13 @@ def execute(book, order, quote, sealed_at, fill_at, R, own_limits=None, marks=No
         if sym in set((own_limits or {}).get('deny_symbols', [])):
             return _refuse(book, 'own_limit_symbol', counted=True)
     pos = book['positions'].get(sym)
+    # ---- market conditions (T7 in the Nov 1 plan: a proposal, owner approval pending): checked after the division rules, so
+    # a rule breach is still counted first. Never counted against the AI: a halted market fills nothing; a short needs stock
+    # to borrow. Refusing a short when the feed does not report borrow is a fail-closed build choice, not a decided rule.
+    if quote.get('halted'):
+        return _refuse(book, 'halted')
+    if act == 'short' and quote.get('borrow_available') is not True:
+        return _refuse(book, 'borrow_unavailable' if quote.get('borrow_available') is False else 'borrow_unknown')
     if act == 'buy' and pos and pos['qty'] < 0 or act == 'short' and pos and pos['qty'] > 0:
         return _refuse(book, 'opposite_position_open', counted=True)
     if act == 'sell' and not (pos and pos['qty'] > 0) or act == 'cover' and not (pos and pos['qty'] < 0):

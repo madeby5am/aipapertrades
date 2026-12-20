@@ -14,7 +14,7 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [x] Hash-chained audit record of prompts, model IDs, tokens, costs, misses, refusals, quotes, fills, standings, corrections
 - [x] Deterministic replay and the correction protocol (sign-off required) (T4 replay part, T6 mechanics)
 - [x] Budget and uptime report from the record, US$600 cap, equal cuts for all AIs (no spending)
-- [x] 115 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
+- [x] 129 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
       for every review finding (Dec 17)
 - [x] Live mode checks every readiness gate inside the runner itself, not only in the CLI
 
@@ -38,6 +38,21 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [ ] Outside reviewer (T5, `corrections.reviewer`)
 - [ ] Prices per token for GPT-5.4 and Gemini, so no cost is unknown (`budget.price_per_mtok_usd`)
 - [ ] Rules freeze: every entry `decided`, `frozen: true` (JSON boolean) and `frozen_at` set (Jan 18)
+
+## Requirements added to the readiness gate (Dec 20; blocking, checked in code by `cli.py readiness`)
+Sources are proposals (the Nov 1 plan is headed "owner's approval pending"; the Oct 31 items were agreed by the three AIs).
+- [x] `halts_and_borrow_failures` (T7): built and self-tested. A halted market fills nothing; a short needs the feed to report
+      borrow (`borrow_available`); neither is counted against the AI. Refusing when borrow is not reported is a fail-closed
+      build choice. Not covered: a borrow recall on a short already held (needs a rule).
+- [ ] `option_expiry`: decide the settlement price (official close or last trade), cash at intrinsic value or exercise into
+      shares, and when settlement runs.
+- [ ] `limit_stop_orders` (R2): decide the fill price, the partial-fill size, the order lifetime, and whether stops exist.
+- [ ] `market_impact`: decide the depth source, the size-based formula, and whether halts and queue position belong in it.
+- [ ] `run_time_limit`: decide the whole-run limit (Season 1's 24 min is only a precedent) and what happens at the limit.
+- [ ] `watchdog`: decide what it watches and whom it alerts.
+- [ ] `event_checkins` (R4): decide the data source and polling interval, and what counts as a central-bank surprise.
+- [ ] `prompt_approved`: the three AIs review and the owner approves the exact system prompt; its SHA-256 goes into
+      `prompts.approved_system_sha` (open). A text still marked DRAFT never passes.
 
 ## Engineering still to do (blocking)
 - [ ] Live quote feed with bid/ask, ADV and option open interest/volume (Season 1's Yahoo chart feed has no bid/ask or

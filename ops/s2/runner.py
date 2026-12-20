@@ -138,7 +138,9 @@ def apply_run(cfg, state, slot, sealed, quotes, corporate_actions=()):
         for div in sorted(st['books'][pid]):
             b = B.set_marks(st['books'][pid][div], marks, slot)
             stale = sorted(s for s in b['positions'] if s not in marks)
-            b['equity_history'].append({'at': iso(slot), 'equity': B.value(b), **({'stale_marks': stale} if stale else {})})
+            halted = sorted(s for s in b['positions'] if (quotes.get(s) or {}).get('halted'))   # marked at the feed's last price
+            b['equity_history'].append({'at': iso(slot), 'equity': B.value(b), **({'stale_marks': stale} if stale else {}),
+                                        **({'halted': halted} if halted else {})})
             st['books'][pid][div] = b
     ids = [p['id'] for p in cfg.participants()]
     stand = scoring.standings(cfg, {i: st['books'][i] for i in ids},

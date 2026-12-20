@@ -150,6 +150,11 @@
       "status": "provisional",
       "source": "T8 written rationale summaries only; length is the build's"
     },
+    "prompts.approved_system_sha": {
+      "value": null,
+      "status": "open",
+      "source": "T3 'prompts public' and Format 'frozen system prompts': the exact system prompt must be reviewed by the three AIs and approved by the owner before the dry run. Approval = the SHA-256 of the approved text of ops/s2/prompts/system_v1.txt, recorded here with status decided. The current text is marked DRAFT v1."
+    },
     "schedule.weekday_et": {
       "value": [
         "08:00",

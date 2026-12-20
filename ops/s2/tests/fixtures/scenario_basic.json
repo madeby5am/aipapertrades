@@ -1,5 +1,5 @@
 {
- "about": "Golden dry-run scenario (offline). Two check-ins on Feb 8, 2027: fills, costs, a refused division limit, an over-ADV order, a leveraged ETF in Standard, an invalid order, a model-ID mismatch (miss, no fallback), an unparseable answer, a dividend and the benchmarks. Config overrides are TEST values (provisional), not rules.",
+ "about": "Golden dry-run scenario (offline). Two check-ins on Feb 8, 2027: fills, costs, a refused division limit, an over-ADV order, a leveraged ETF in Standard, an invalid order, a model-ID mismatch (miss, no fallback), an unparseable answer, a dividend and the benchmarks. Config overrides are TEST values (provisional), not rules. QQQ quotes report borrow_available (Dec 20: a short needs it).",
  "config_overrides": {
   "participants": {
    "value": [
@@ -211,7 +211,8 @@
       "source": "fixture:feed",
       "adv_usd": 20000000000.0,
       "bid": 519.948,
-      "ask": 520.052
+      "ask": 520.052,
+      "borrow_available": true
      }
     ],
     "AGG": [
@@ -401,7 +402,8 @@
       "source": "fixture:feed",
       "adv_usd": 20000000000.0,
       "bid": 514.9485,
-      "ask": 515.0515
+      "ask": 515.0515,
+      "borrow_available": true
      }
     ],
     "AGG": [

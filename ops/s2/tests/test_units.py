@@ -312,7 +312,7 @@ class TestFills(unittest.TestCase):
 
     def test_short_and_cover(self):
         b, r = fills.execute(self.b, {'division': 'unrestricted', 'action': 'short', 'symbol': 'QQQ', 'amount': 10000},
-                             q('QQQ', 'etf', 500, 499.9, 500.1), SEALED, FILL_AT, self.R)
+                             q('QQQ', 'etf', 500, 499.9, 500.1, borrow_available=True), SEALED, FILL_AT, self.R)
         self.assertEqual(r['price'], 499.9)
         self.assertLess(b['positions']['QQQ']['qty'], 0)
         b, r = fills.execute(b, {'division': 'unrestricted', 'action': 'cover', 'symbol': 'QQQ', 'fraction': 1},

@@ -130,7 +130,7 @@
    "price": 519.948,
    "price_basis": "bid_ask",
    "qty": 38.465385,
-   "quote_id": "55392c180904d557a460a4d12da15da9802f11676c686eac782757006077636f",
+   "quote_id": "32a058fe53c7d0646cffef2e588689a241f1fd968ccb173e20a89fb1da3d9bda",
    "reason": "Hedge.",
    "symbol": "QQQ",
    "type": "fill"
