@@ -163,6 +163,22 @@ def apply_run(cfg, state, slot, sealed, quotes, corporate_actions=()):
     return st, events, stand
 
 
+PREFLIGHT_RULES = ('scoring.loss_rule', 'scoring.floors', 'scoring.breach_makes_ineligible', 'scoring.show_biggest_profit',
+                   'financing.margin_rate_apr', 'financing.borrow_fee_apr', 'financing.cash_rate_apr', 'benchmarks', 'divisions',
+                   'decisions.max_orders', 'decisions.reason_max_chars', 'inputs.max_pack_age_s', 'inputs.search_mode',
+                   'budget.cap_usd', 'budget.alert_fraction', 'budget.over_cap_action', 'book.start_cash')
+
+
+def preflight(cfg):
+    """Every rule a run reads is read here first, BEFORE any record or model call, so an open rule (Undecided) can never
+    stop a run halfway, after its seals are published. Reading is all it does: nothing is defaulted."""
+    for k in PREFLIGHT_RULES:
+        cfg.get(k)
+    fills.rules(cfg)                 # fills.*, liquidity.*, divisions
+    participants.call_cfg(cfg)       # participants.* (max tokens, timeout, retries, retry wait)
+    cfg.participants()
+
+
 def quote_receipt_problem(q, received_at, max_age_s):
     """Checked against the runner's own receipt time: a feed may not claim a fetch time after it was received, and a quote
     older than the fill age limit when received is not used."""
@@ -212,9 +228,7 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
             raise LiveNotReady('the system prompt on disk is not the approved text')
         if state['own_limits'] != readiness.own_limits():
             raise LiveNotReady("the AIs' own risk rules in the state differ from ops/s2/own_limits.json")
-    # preflight: every rule the end of the run needs is checked BEFORE any record or call, so an open rule can never stop
-    # a run halfway (after its seals are published). Raises Undecided while the loss rule is open.
-    cfg.get('scoring.loss_rule')
+    preflight(cfg)
     slot = utc(slot)
     check_corporate_actions(corporate_actions)                # bad input stops here, before any record or model call
     # the caller's state must be exactly what the record implies: a state that was never saved after a completed run (a

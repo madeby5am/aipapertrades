@@ -213,3 +213,43 @@ class TestLiveChecksTheApprovedPromptAndOwnRules(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestPreflightCoversEveryRuleARunReads(unittest.TestCase):
+    """Self-maintaining: every rule a dry run actually reads (with need=True) must be caught by the preflight, so opening
+    any of them stops the run BEFORE any record or model call, never halfway after its seals."""
+
+    def test_every_rule_read_by_a_run_is_preflighted(self):
+        from s2 import config as C
+        read = set()
+        real_get = C.Config.get
+
+        def spy(self, key, need=True):
+            if need:
+                read.add(key)
+            return real_get(self, key, need)
+        with mock.patch.object(C.Config, 'get', spy):
+            scenario.run(scn(), tmp())
+        self.assertGreater(len(read), 25)
+        stopped, completed = [], []
+        for key in sorted(read):
+            base = scn()
+            base['config_overrides'] = {**base['config_overrides'], key: {'value': None, 'status': 'open', 'source': 'TEST: opened'}}
+            c = scenario.load_config(base['config_overrides'])
+            audit = AuditLog(tmp())
+            s = scn()['slots'][0]
+            tr = FakeTransport(cfg().participants(), {p: [{'text': EMPTY}] for p in ('claude', 'gemini', 'chatgpt')})
+            try:
+                runner.run_checkin(c, runner.new_state(cfg()), s['slot'], audit, mode='dry_run', transport=tr,
+                                   quote_source=FixtureQuotes(s['quotes'], FakeClock(s['slot'])),
+                                   pack=build_pack(s['pack']['as_of'], s['pack']['quotes']), clock=FakeClock(s['slot']), keys=scenario.DRY_KEYS)
+            except Exception as e:      # stopped: it must be before any record or call
+                self.assertEqual((audit.records, tr.calls), ([], []), f'{key}: {type(e).__name__}: {e}')
+                stopped.append(key)
+            else:                       # or it completed (a rule read only where an open value is handled, e.g. the forecast)
+                self.assertEqual(len(audit.of('standings')), 1, key)
+                completed.append(key)
+        self.assertIn('scoring.loss_rule', stopped)
+        self.assertIn('fills.max_quote_age_s', stopped)
+        # completed: only the schedule rules, read solely by the budget forecast, which reports 'unavailable' when one is open
+        self.assertTrue(completed and all(k.startswith(('schedule.', 'season.')) for k in completed), completed)
