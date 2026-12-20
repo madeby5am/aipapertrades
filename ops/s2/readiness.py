@@ -130,7 +130,8 @@ def check(cfg=None, run_dry=True):
             f'prompt text sha256 {sha(text)[:16]}... is not the approved one (prompts.approved_system_sha) or is still marked DRAFT')
     except Exception as e:
         add('prompt_approved', False, f'cannot verify the prompt: {type(e).__name__}')
-    lic = open(os.path.join(ROOT, 'LICENSE')).read()
+    with open(os.path.join(ROOT, 'LICENSE')) as f:
+        lic = f.read()
     add('license_lists_s2', 'ops/s2/' in lic, 'LICENSE part 1 lists the Season 2 runner files', blocking=False)
     if run_dry:
         scn = scenario.load(scenario.fixture('scenario_basic.json'))
