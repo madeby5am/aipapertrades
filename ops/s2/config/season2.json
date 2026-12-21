@@ -500,6 +500,11 @@
       "value": null,
       "status": "open",
       "source": "T4 'fingerprints anchored to an outside timestamp (OpenTimestamps)' (Nov 1 plan, owner approval pending): the service, what is anchored (the daily digest of ops/s2/publish.py) and how a proof is verified are not decided or built."
+    },
+    "watchdog.alert_channel": {
+      "value": null,
+      "status": "open",
+      "source": "ops/SEASON2.md Nov 19 lessons (three AIs): 'an independent watchdog outside the run'. Where its alerts go (Season 1 used a GitHub issue plus a private Telegram note to the owner: a precedent, not a Season 2 decision), how many AI misses should alert, and the reminder interval are not decided. The detector (ops/s2/watchdog.py) needs none of these."
     }
   }
 }

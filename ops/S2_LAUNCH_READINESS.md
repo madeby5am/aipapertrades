@@ -14,7 +14,7 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [x] Hash-chained audit record of prompts, model IDs, tokens, costs, misses, refusals, quotes, fills, standings, corrections
 - [x] Deterministic replay and the correction protocol (sign-off required) (T4 replay part, T6 mechanics)
 - [x] Budget and uptime report from the record, US$600 cap, equal cuts for all AIs (no spending)
-- [x] 161 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
+- [x] 174 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
       for every review finding (Dec 17)
 - [x] Live mode checks every readiness gate inside the runner itself, not only in the CLI
 
@@ -51,7 +51,9 @@ Sources are proposals (the Nov 1 plan is headed "owner's approval pending"; the 
 - [ ] `limit_stop_orders` (R2): decide the fill price, the partial-fill size, the order lifetime, and whether stops exist.
 - [ ] `market_impact`: decide the depth source, the size-based formula, and whether halts and queue position belong in it.
 - [ ] `run_time_limit`: decide the whole-run limit (Season 1's 24 min is only a precedent) and what happens at the limit.
-- [ ] `watchdog`: decide what it watches and whom it alerts.
+- [ ] `watchdog`: the detector is built and self-tested (`cli.py watchdog`: missed slots, interrupted runs, chain, replay,
+      budget stop; open-rule days are `cannot_verify`). Decide `watchdog.alert_channel` (where alerts go), how many AI
+      misses should alert and the reminder interval; then build the sender and an outside scheduler.
 - [ ] `event_checkins` (R4): decide the data source and polling interval, and what counts as a central-bank surprise.
 - [ ] `seal_publication` (T2, proposal): built offline: each run's seal manifest is handed to a publisher after the seals and
       before any quote, and nothing fills if publishing fails; replay checks the manifests. Decide `publication.seal_destination`

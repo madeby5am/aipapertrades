@@ -80,6 +80,15 @@ Corrections apply only with `signed_off: true` from the reviewer named in `corre
 applies today) and only to price and volume fields (a fail-closed build choice). Live mode also requires the prompt on
 disk to be the approved text and the state's own risk rules to equal `ops/s2/own_limits.json`.
 
+## Watchdog detector (`watchdog.py`; Nov 19 lessons, three AIs)
+
+`cli.py watchdog --audit FILE --now TIME` reads the record only and reports: chain intact, replay deterministic,
+interrupted runs, the budget hard stop, and missed check-ins. A slot counts as missed only once the NEXT scheduled slot has
+begun with no run for it, so no time threshold is invented. A day whose schedule depends on an open rule is reported
+`cannot_verify`, never healthy. Exit codes: 0 ok, 1 problems, 3 cannot verify. It sends nothing: where alerts go, how many
+AI misses should alert and the reminder interval are open (`watchdog.alert_channel`), and the sender and an outside
+scheduler are not built, so the readiness item `watchdog` still fails. `--now` is self-reported, not an outside timestamp.
+
 ## Seal publication and the daily digest (`publish.py`, T2, T4: proposals, owner approval pending)
 
 After the seals are recorded and BEFORE any quote is fetched, the runner builds a deterministic seal manifest (the seals,

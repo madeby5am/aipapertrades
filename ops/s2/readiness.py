@@ -15,12 +15,29 @@ LIVE_FEEDS_BUILT = False      # live quote feed with bid/ask and volume, and the
 SCHEDULER_BUILT = False       # a GitHub Actions workflow for Season 2: deliberately not created (no production schedule changes)
 PUBLISHER_BUILT = False       # T2: a real (non-local) seal publisher for the destination the owner chooses: not written
 ANCHORING_BUILT = False       # T4: anchoring the daily digest to an outside timestamp and VERIFYING its proof: not written
-WATCHDOG_BUILT = False        # an independent watchdog outside the run (ops/SEASON2.md, Nov 19 lessons): not written
+WATCHDOG_ALERTS_BUILT = False # the watchdog's alert sender and its outside scheduler: not written (the detector is: watchdog.py)
 
 
 def _runner_has(name):
     from . import runner   # imported here: runner imports this module
     return callable(getattr(runner, name, None))
+
+
+def _watchdog_detector_ok():
+    """Offline self-test of the detector: the golden dry run (two check-ins on Feb 8, 2027), judged against a TEST schedule of
+    three slots that day, is healthy right after its runs and shows the third slot missed once the next day's first slot began."""
+    from . import watchdog
+    scn = scenario.load(scenario.fixture('scenario_basic.json'))
+    over = {**scn['config_overrides'],
+            'season.dry_run': {'value': ['2027-02-08', '2027-02-08'], 'status': 'provisional', 'source': 'TEST self-test'},
+            'schedule.weekday_et': {'value': ['09:35', '10:30', '11:30'], 'status': 'provisional', 'source': 'TEST self-test'}}
+    c = scenario.load_config(over)
+    with tempfile.TemporaryDirectory() as d:
+        _, _, audit, _ = scenario.run(scn, os.path.join(d, 'audit.jsonl'))
+        fine = watchdog.health(audit.records, '2027-02-08T16:00:00Z', c)
+        late = watchdog.health(audit.records, '2027-02-09T14:36:00Z', c)
+    return (fine['status'] == 'ok' and late['status'] == 'problems'
+            and [p['slot'] for p in late['problems'] if p['kind'] == 'missed_slot'] == ['2027-02-08T16:30:00Z'])
 
 
 def own_limits():
@@ -76,8 +93,9 @@ REQUIREMENTS = [
      'choices': ['whole-run limit (Season 1 used 24 min inside a 30-min job: a precedent, not a Season 2 decision)',
                  'at the limit: AIs not yet sealed recorded as misses and the run completes, or the run stops']},
     {'id': 'watchdog', 'source': "ops/SEASON2.md Nov 19 lessons (three AIs, Nov 19): 'an independent watchdog outside the run'",
-     'check': lambda cfg: WATCHDOG_BUILT,
-     'choices': ["what it watches (missed slots, stale audit record, failed runs) and whom it alerts (the owner's private channel)"]},
+     'check': lambda cfg: (_watchdog_detector_ok() and WATCHDOG_ALERTS_BUILT and cfg.status('watchdog.alert_channel') == 'decided'),
+     'choices': ['the detector is built and self-tested (ops/s2/watchdog.py); decide where alerts go (watchdog.alert_channel), '
+                 'how many AI misses should alert and how often to remind; then build the sender and an outside scheduler']},
     {'id': 'event_checkins', 'source': 'R4, three-AI proposal, Oct 31: event check-ins within 15 minutes of a big event; owner approval pending',
      'check': lambda cfg: callable(getattr(schedule, 'event_slots', None)),
      'choices': ['data source and polling interval for the S&P 500 / Nasdaq / VIX moves',

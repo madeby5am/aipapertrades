@@ -36,6 +36,9 @@ def main(argv=None):
     dg = sub.add_parser('digest')
     dg.add_argument('--audit', required=True)
     dg.add_argument('--day', required=True, help='UTC day, YYYY-MM-DD')
+    wd = sub.add_parser('watchdog')
+    wd.add_argument('--audit', required=True)
+    wd.add_argument('--now', required=True, help='ISO time with a zone (self-reported; not an outside timestamp)')
     sub.add_parser('live')
     a = ap.parse_args(argv)
 
@@ -70,6 +73,11 @@ def main(argv=None):
         from s2 import publish
         dgst, h = publish.daily_digest(AuditLog(a.audit).records, a.day)
         print(json.dumps({'digest': dgst, 'sha256': h}, indent=1, sort_keys=True))
+    elif a.cmd == 'watchdog':
+        from s2 import watchdog
+        rep = watchdog.health(AuditLog(a.audit).records, a.now)
+        print(json.dumps(rep, indent=1, sort_keys=True))
+        return {'ok': 0, 'problems': 1, 'cannot_verify': 3}[rep['status']]   # sends nothing; exit code only
     elif a.cmd == 'live':
         rep = readiness.check(run_dry=False)
         print(readiness.text(rep))
