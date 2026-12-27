@@ -14,7 +14,7 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [x] Hash-chained audit record of prompts, model IDs, tokens, costs, misses, refusals, quotes, fills, standings, corrections
 - [x] Deterministic replay and the correction protocol (sign-off required) (T4 replay part, T6 mechanics)
 - [x] Budget and uptime report from the record, US$600 cap, equal cuts for all AIs (no spending)
-- [x] 180 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
+- [x] 184 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
       for every review finding (Dec 17)
 - [x] Live mode checks every readiness gate inside the runner itself, not only in the CLI
 
@@ -32,6 +32,9 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
       lists it under weekdays but labels it Shanghai open, and the two differ on Fridays, Sundays and holidays
       (`schedule.shanghai_open_days`, open; the code supports both)
 - [ ] The wait before a same-model retry (`participants.retry_wait_s`, provisional 15 s = Season 1's precedent only)
+- [ ] Data-pack quote age: fills are held to the 60 s limit (R2, a proposal), but quotes inside the pre-decision data pack
+      are only shown with their quote time and bounded by the pack's own age (`inputs.max_pack_age_s`, provisional 300 s).
+      Decide whether each pack quote also needs a maximum age (and how old a quote may be shown to the AIs).
 - [ ] Whether a retry after a crashed check-in reuses the first attempt's sealed decisions or asks the models again
 - [ ] Equivalent reasoning settings across providers (`participants.reasoning`) and the shared-pack-only rule, which
       removes each provider's own web search (`inputs.search_mode`), with the three AIs
