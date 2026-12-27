@@ -43,16 +43,25 @@ Also decide whether to keep the Season 1 final figures line.
 - `Season 1 complete · Season 2 in preparation`
 - `Season 1 complete · Season 2 starts Feb 8, 2027`: only if announcing.
 
-## Branding dependency (a separate logo and site-loading update is in progress; not touched here)
-- All `brand/` images are the flat logo from Dec 14 (v5).
-- **The committed YouTube avatar and banner (`social/yt/channel/avatar.png`, `banner.png`) still show the older glowing logo.** If YouTube
-  shows those files, its profile picture and banner are out of date.
-- **Hold all re-renders until the new logo lands in `brand/`.** Then run one render:
-  `python3 ops/yt_channel_art.py social/yt/channel --channel-only`
-  It draws both images from `brand/logo.png` and `brand/logo-circle-512.png`. Upload them by hand.
-- Check the X, Instagram, Telegram and Discord profile pictures against the final logo at the same time.
-- Story Short covers also use `brand/logo-circle-512.png`, so they pick up the new logo by themselves.
-- The site-loading branch (`claude/sweet-curie-2aw9uy`) changes only site files and none of these.
+## Logo: decided (owner, Dec 27)
+- **The chosen logo for all social artwork is the owner's Dec 27 logo:** shaded red, blue and white robots under a green zig-zag arrow,
+  with PAPERTRADES.AI below. It was pushed to `madebysm/aipapertrades` main in `90208f5` and `95c7eba` ("New PaperTrades.AI logo"; source
+  `ops/logo/owner-dec27.png`, sizes made by `ops/logo_v6.py`).
+- That commit regenerated `brand/logo.png`, `brand/logo-circle-512.png` and the other `brand/` sizes, which the social art reads.
+  **It didn't regenerate `social/yt/channel/avatar.png` or `banner.png`.** Those still show an older logo (the Nov glowing version).
+- This branch was cut before that commit, so its `brand/` files are still the older ones. Render only from a checkout that has `90208f5`.
+
+## Asset work left (all by hand or after the owner's picks; nothing uploaded)
+1. YouTube avatar and banner: once the banner line is picked (Choice 6), set `SEASON_LINE` and run
+   `python3 ops/yt_channel_art.py social/yt/channel --channel-only` on a checkout with the new logo. Check the safe area, commit, and the
+   owner uploads both by hand. Save the current ones first.
+2. X banner: not in the repo. Redraw with the new logo once Choice 4 is settled.
+3. Profile pictures on X, Instagram, Telegram and Discord: compare each with the new `brand/logo.png` and replace by hand where they differ.
+4. Story Short covers (`ops/story_short.py`) read `brand/logo-circle-512.png`, so they pick up the new logo with no change. Confirm with a
+   test render before Season 2 Shorts start.
+5. Shared cards (`sharecard`, daycards, Instagram cards) and `email/banner.png`: check each that draws a logo against the new files, with
+   before and after renders, and no posting.
+6. The site-loading work is separate and isn't touched here.
 
 ## Not changed (still deferred or held)
 - The posting stops dated Nov 28 stay in place. Season 2's values are proposed in `ops/SEASON_CHANGEOVER.md`, to be changed only when

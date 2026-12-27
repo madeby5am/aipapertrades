@@ -15,7 +15,7 @@ Season 1 records, timestamps, quotes, launch posts and disclaimers are never edi
 | Instagram bio, pinned posts | Must keep "pretend money · real prices · no deposits" | `ops/social_plan.md` (Instagram) |
 | Telegram pins | The pinned poll "who wins on Nov 28?" and the welcome message under it | `ops/telegram.py` (the poll) |
 | Discord pins | The pinned how-to and the welcome | `ops/discord_howto.py`, `ops/discord_bot.py` |
-| Profile pictures (all channels) | Match the final logo; the YouTube avatar and banner files still show the older logo (Dec 27) | `brand/logo.png` → `ops/yt_channel_art.py` |
+| Profile pictures (all channels) | Match the owner's Dec 27 logo (`brand/` on main from `90208f5`); the YouTube avatar and banner files still show an older one | `brand/logo.png` → `ops/yt_channel_art.py` |
 | Email banner | Dates line | `ops/yt_channel_art.py` (`email_banner`) → `email/banner.png` |
 
 Each profile must still show, somewhere: pretend money, no deposits, not advice, and "Not affiliated with Papertrade (papertrade.xyz)".
