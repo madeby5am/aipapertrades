@@ -136,7 +136,7 @@ Numbers then: site 963 visits (~340-410 real outside), 105 new visitors since Oc
 - **Reddit test 1, day 1 (Nov 2, at 5:20 p.m. ET):** C$48.93 spent of C$70 (lowest-cost bidding underspends in the pricey North American evening), 7,125 impressions, 73 clicks, CTR 1.025%, CPC C$0.67 (~US$0.48), 118 ad page views on the site (~1.6 per visitor). Most delivery went to Australia (overnight, cheap); US flat. PASSES the US$2 rule. Test 2: separate US ad group, no Australia, consider a cost cap.
 
 ## After Season 1 (Dec 16; Opus's review of Astra's and Gemini's assessment, accepted by the owner)
-Drafts and the owner's open decisions: `ops/review/SOCIAL_S1_COMPLETE_DEC16.md`. Season boundaries: `ops/SEASON_CHANGEOVER.md`.
+Drafts and the owner's open decisions: `ops/review/SOCIAL_S2_PREP_DEC27.md` (updates `ops/review/SOCIAL_S1_COMPLETE_DEC16.md`). Season boundaries: `ops/SEASON_CHANGEOVER.md`.
 
 **Wording rules for any new copy:**
 - "One month, Oct 28 to Nov 28, 2026", or "32 race days". Never "31 days".
@@ -144,7 +144,10 @@ Drafts and the owner's open decisions: `ops/review/SOCIAL_S1_COMPLETE_DEC16.md`.
 - Peer grades are opinions (A to F, anonymous, before the result). Fact checks are one AI checking another's claim against a cited source.
   Price checks compare against a second feed. Nightly fingerprints show the record wasn't changed later, not that it's right. Never
   call any of them "independent verification" or "verified".
-- Season 2: no "same three AIs" (the lineup is pending in `ops/SEASON2.md`) and no date until the owner sets one.
+- Season 2 (updated Dec 27): the owner decided on Dec 16 that it's the same three AIs, with a dry run Feb 1–5, Draft Day Feb 6–7 and the season
+  Feb 8 to Apr 2, 2027 (`ops/SEASON2.md`). Don't publish the dates or the line-up on socials until the owner says to announce them
+  and the site carries them (the site still says they "come before the launch"). Never use the replaced proposals (six AIs, Jan 11 to Mar 5).
+- Open source: "Season 1's race runner and the prompts it builds are MIT-licensed" (`LICENSE` part 1). Not "the whole site", not Season 2's runner yet.
 - "Pretend money · real prices" wherever an amount appears, in any new picture, video or caption. `story_short.py` already does this.
 
 **Content ideas, as modified:**

@@ -15,6 +15,7 @@ Season 1 records, timestamps, quotes, launch posts and disclaimers are never edi
 | Instagram bio, pinned posts | Must keep "pretend money · real prices · no deposits" | `ops/social_plan.md` (Instagram) |
 | Telegram pins | The pinned poll "who wins on Nov 28?" and the welcome message under it | `ops/telegram.py` (the poll) |
 | Discord pins | The pinned how-to and the welcome | `ops/discord_howto.py`, `ops/discord_bot.py` |
+| Profile pictures (all channels) | Match the final logo; the YouTube avatar and banner files still show the older logo (Dec 27) | `brand/logo.png` → `ops/yt_channel_art.py` |
 | Email banner | Dates line | `ops/yt_channel_art.py` (`email_banner`) → `email/banner.png` |
 
 Each profile must still show, somewhere: pretend money, no deposits, not advice, and "Not affiliated with Papertrade (papertrade.xyz)".
@@ -22,10 +23,15 @@ Each profile must still show, somewhere: pretend money, no deposits, not advice,
 ## 2. The site
 - The ended state (finale banner, "Season 1 is over" lines) and the next season's start. That's website work: coordinate with the session
   working on the site, and don't change it from a social change.
-- Copy that names the next season's lineup or dates must follow `ops/SEASON2.md`. As of Dec 16, the Season 2 lineup is still pending.
-  The site's Season 2 teaser in `ops/src/index.html` says "the same three AIs" (flagged to the owner, not changed here).
+- Copy that names the next season's line-up or dates must follow `ops/SEASON2.md`. Since Dec 16 it's the same three AIs, Feb 8 to
+  Apr 2, 2027, but as of Dec 27 the site still says the line-up and dates "come before the launch". Announce on the site and on socials
+  together, when the owner says so.
 
 ## 3. Hard-coded Season 1 end dates (Nov 28, 2026)
+Season 2's dates (decided Dec 16): dry run Mon Feb 1 to Fri Feb 5, Draft Day Feb 6–7, season Mon Feb 8 to Fri Apr 2, 2027. US markets
+are closed Feb 15 and Mar 26. Open question for the owner: do the daily cards and Shorts post during the dry run, or only from Feb 8?
+Change the stops only when the Season 2 runner exists and has passed the golden tests. Season 1's data must keep its own dates.
+
 These stops keep anything from posting after the finish. **Don't remove or loosen them.** For Season 2, replace them with the new
 season's dates (ideally one shared setting) only after the owner sets the dates, and test as in section 4.
 - Story Shorts and daily Shorts: `ops/metricool.py` (`daily`, `story`: `today > date(2026, 11, 28)`; `RACE_START`).

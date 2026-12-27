@@ -1,5 +1,8 @@
 # Social accounts after Season 1: drafts and owner decisions (Dec 16, 2026)
 
+> **Updated Dec 27:** see `ops/review/SOCIAL_S2_PREP_DEC27.md`. Season 2's line-up (the same three AIs) and dates (Feb 8 to Apr 2, 2027) were
+> decided on Dec 16 after this was written, so the rules below about "same three" and "no date" are replaced there. The site-teaser flag is resolved.
+
 Source: Opus's review of Astra's and Gemini's social assessment (owner, Dec 16). The owner asked Claude to carry out the accepted items.
 **Nothing here is posted or changed on a live account.** Every account change below is done by hand by the owner (or the helper) after he
 approves the wording. A repo file can't show what an account shows today, so each item starts with a check of the live account.
