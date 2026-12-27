@@ -76,6 +76,10 @@ def daily_digest(records, day):
     """Deterministic fingerprint of one UTC day: every run that started that day, its seal manifest, its standings hash,
     and the audit chain head after the day's last record. Same record, same bytes."""
     day = str(day)
+    from . import replay   # imported here: replay imports the runner, which imports this module
+    rp = replay.replay(records, use_corrections=False)   # raises on a broken chain, a bad seal, manifest or quote
+    if not rp['deterministic']:
+        raise PublishError('the record does not replay exactly; no digest is made for it')
     runs, last = [], None
     for r in records:
         if utc(r['at']).date().isoformat() != day:

@@ -53,6 +53,8 @@ def health(records, now, cfg=None):
             out['problems'].append({'kind': 'replay_mismatch', 'run_id': m['run_id']})
         for i in rp['incomplete']:
             out['problems'].append({'kind': 'interrupted_run', 'run_id': i['run_id']})
+        for ch in rp['rule_changes']:
+            (out['problems'] if ch['was_frozen'] else out['info']).append({'kind': 'rules_changed', **ch})
     except Exception as e:              # a record replay refuses is a problem, never a pass
         out['replay'] = {'error': f'{type(e).__name__}: {e}'}
         out['problems'].append({'kind': 'replay_refused', 'detail': f'{type(e).__name__}: {str(e)[:200]}'})

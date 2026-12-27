@@ -229,6 +229,9 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
         if state['own_limits'] != readiness.own_limits():
             raise LiveNotReady("the AIs' own risk rules in the state differ from ops/s2/own_limits.json")
     preflight(cfg)
+    bad = fills.own_limits_problems(state['own_limits'], {p['id'] for p in cfg.participants()})
+    if bad:   # checked before any record: a malformed rule would crash the run after its seals, or go unenforced
+        raise ValueError('invalid own risk rules: ' + '; '.join(bad))
     slot = utc(slot)
     check_corporate_actions(corporate_actions)                # bad input stops here, before any record or model call
     # the caller's state must be exactly what the record implies: a state that was never saved after a completed run (a

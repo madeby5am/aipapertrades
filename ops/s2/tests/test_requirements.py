@@ -53,8 +53,8 @@ class TestNewRequirementsFailClosed(unittest.TestCase):
         c = final_cfg()
         with tempfile.TemporaryDirectory() as d:
             own = os.path.join(d, 'own_limits.json')
-            with open(own, 'w') as f:
-                f.write('{}')
+            with open(own, 'w') as f:   # TEST rules: one valid entry per AI
+                f.write('{"claude": {"max_position": 0.3}, "gemini": {}, "chatgpt": {"deny_symbols": ["TQQQ"]}}')
             with mock.patch.multiple(readiness, LIVE_FEEDS_BUILT=True, SCHEDULER_BUILT=True, ANCHORING_BUILT=True, PUBLISHER_BUILT=True,
                                          OWN_LIMITS=own):
                 rep = readiness.check(c, run_dry=False)

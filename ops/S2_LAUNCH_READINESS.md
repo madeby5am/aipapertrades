@@ -14,7 +14,7 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [x] Hash-chained audit record of prompts, model IDs, tokens, costs, misses, refusals, quotes, fills, standings, corrections
 - [x] Deterministic replay and the correction protocol (sign-off required) (T4 replay part, T6 mechanics)
 - [x] Budget and uptime report from the record, US$600 cap, equal cuts for all AIs (no spending)
-- [x] 174 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
+- [x] 180 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
       for every review finding (Dec 17)
 - [x] Live mode checks every readiness gate inside the runner itself, not only in the CLI
 
@@ -72,7 +72,9 @@ Sources are proposals (the Nov 1 plan is headed "owner's approval pending"; the 
 - [ ] Event check-ins (R4: S&P/Nasdaq 1.5% in an hour, VIX +20%, central-bank surprise; at most 1 a day)
 - [ ] Betting track (Sports, Predictions; profit + closing-line value; never in the championship)
 - [ ] Site: Season 2 pages, rule version on the scoreboard, public replay file and dataset, split data file
-- [ ] Each AI's own risk rules (R5) in `ops/s2/own_limits.json`, written by the AIs before the dry run
+- [ ] Each AI's own risk rules (R5) in `ops/s2/own_limits.json`, written by the AIs before the dry run. The engine enforces
+      only `max_position` (0-1], `max_leverage` (> 0) and `deny_symbols` (list); anything else is refused before any
+      record (Dec 27), so a rule the AIs want beyond these needs building first.
 - [ ] R6 stats (days held, stops moved), T8 summaries on the site, G1 triggers shown as tags
 
 ## Owner only (manual, never a chat)

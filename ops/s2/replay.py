@@ -94,6 +94,11 @@ def _check_decisions(rid, recs, sealed, cfg, state_before):
                 except Exception:
                     parsed = None
             want, summary = (parsed[0], parsed[2]) if parsed else ([], '')
+            # the invalid-order refusals the runner recorded must be exactly the ones the answer gives (they count publicly)
+            got = [{k: r['data'][k] for k in ('index', 'order_text', 'why')} for r in recs
+                   if r['type'] == 'refusal' and r['data'].get('participant') == pid and r['data'].get('reason') == 'invalid_order']
+            if canon(got) != canon(parsed[1] if parsed else []):
+                raise ReplayError(f'{rid}: {pid}: the recorded invalid-order refusals differ from what its answer gives')
         if canon(d['orders']) != canon(want) or d['summary'] != summary:
             raise ReplayError(f'{rid}: {pid}: the sealed orders or summary differ from what its answer gives')
     prompts = [r['data'] for r in recs if r['type'] == 'prompt']
@@ -185,7 +190,9 @@ def _check_seal_links(rid, recs, sealed, pack_rec):
 
 def _replay_runs(records, applied):
     runs, state = _runs(records), None
-    out = {'runs': 0, 'matches': 0, 'mismatches': [], 'incomplete': [], 'rejected_corrections': [], 'used_corrections': set()}
+    out = {'runs': 0, 'matches': 0, 'mismatches': [], 'incomplete': [], 'rejected_corrections': [], 'used_corrections': set(),
+           'rule_changes': []}
+    last_cfg = None
     for recs in runs:
         rid = recs[0]['data']['run_id']
         start = recs[0]['data']
@@ -202,6 +209,12 @@ def _replay_runs(records, applied):
             out['incomplete'].append({'run_id': rid, 'seq': recs[0]['seq']})
             continue
         cfg = Config(next(r for r in recs if r['type'] == 'config')['data']['raw'])
+        if last_cfg is not None and cfg.sha != last_cfg.sha:   # reported, never hidden: frozen rules must not change in-season
+            out['rule_changes'].append({'run_id': rid, 'from': last_cfg.sha, 'to': cfg.sha, 'was_frozen': last_cfg.raw['frozen'] is True})
+        last_cfg = cfg
+        bad = runner.fills.own_limits_problems(start['own_limits'], {p['id'] for p in cfg.participants()})
+        if bad:
+            raise ReplayError(f'{rid}: invalid own risk rules in the record: ' + '; '.join(bad))
         if state is None:
             state = runner.new_state(cfg, start['own_limits'])
         sealed = [(r['data']['decision'], r['data']['seal']) for r in recs if r['type'] == 'decision_sealed']
@@ -270,7 +283,7 @@ def replay(records, use_corrections=True):
     base = _replay_runs(records, [])
     out = {'runs': base['runs'], 'matches': base['matches'], 'mismatches': base['mismatches'], 'incomplete': base['incomplete'],
            'deterministic': not base['mismatches'], 'pending_corrections': corr['pending'], 'corrections_applied': [], 'affected': [],
-           'rejected_corrections': [], 'unmatched_corrections': [],
+           'rejected_corrections': [], 'unmatched_corrections': [], 'rule_changes': base['rule_changes'],
            'final_standings': base.get('final_standings'), 'state': base.get('state')}
     if use_corrections and corr['applied']:
         fixed = _replay_runs(records, corr['applied'])

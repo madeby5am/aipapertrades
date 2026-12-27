@@ -142,7 +142,16 @@ def check(cfg=None, run_dry=True):
     add('budget_estimate_within_cap', est['complete'] and est['total_known_usd'] <= est['cap_usd'], est)
     add('loss_rule_decided', cfg.entries['scoring.loss_rule']['value'] is not None, cfg.entries['scoring.loss_rule'].get('source'))
     add('outside_reviewer', cfg.entries['corrections.reviewer']['value'] is not None, 'T5')
-    add('own_risk_rules', os.path.exists(OWN_LIMITS), 'R5: each AI writes its own risk rules (ops/s2/own_limits.json)')
+    ids = {p['id'] for p in ps}
+    try:
+        written = own_limits()
+    except ValueError as e:
+        written, why = None, [f'not valid JSON: {e}']
+    else:
+        why = (['ops/s2/own_limits.json does not exist yet'] if written is None else
+               fills.own_limits_problems(written, ids) + [f'{p}: no rules written' for p in sorted(ids - set(written or {}))])
+    add('own_risk_rules', not why, 'R5 (proposal): every AI has valid own risk rules in ops/s2/own_limits.json' if not why else
+        'R5 (proposal): ' + '; '.join(why[:6]))
     add('live_feeds', LIVE_FEEDS_BUILT, 'live quotes with bid/ask, volume (ADV) and option OI, plus the shared data/news pack builder')
     add('scheduler', SCHEDULER_BUILT, 'Season 2 workflow (deliberately not created in this build)')
     add('seal_publication', PUBLISHER_BUILT and cfg.status('publication.seal_destination') == 'decided',

@@ -44,6 +44,39 @@ def quote_problem(q, symbol):
     return None
 
 
+OWN_LIMIT_KEYS = ('max_position', 'max_leverage', 'deny_symbols')   # exactly what execute() below enforces
+
+
+def own_limits_problems(limits, participant_ids):
+    """R5 (proposal): each AI's own written risk rules, in the only form the engine can enforce. Anything else is refused,
+    never silently ignored: a misspelt key or a symbol list written as text would leave a written rule unenforced."""
+    import math
+    import re
+    out = []
+    if not isinstance(limits, dict):
+        return ['own risk rules must be an object {participant: {rule: value}}']
+    for pid, rules in sorted(limits.items(), key=lambda x: str(x[0])):
+        if pid not in participant_ids:
+            out.append(f'{pid}: not a participant')
+            continue
+        if not isinstance(rules, dict):
+            out.append(f'{pid}: rules must be an object')
+            continue
+        for k in sorted(set(rules) - set(OWN_LIMIT_KEYS)):
+            out.append(f'{pid}: unknown rule {k!r} (the engine enforces only {", ".join(OWN_LIMIT_KEYS)})')
+        for k in ('max_position', 'max_leverage'):
+            if k in rules:
+                v = rules[k]
+                num = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+                if not num or v <= 0 or (k == 'max_position' and v > 1):
+                    out.append(f'{pid}: {k} must be a number ' + ('in (0, 1]' if k == 'max_position' else 'above 0'))
+        if 'deny_symbols' in rules:
+            v = rules['deny_symbols']
+            if not isinstance(v, list) or not all(isinstance(x, str) and re.fullmatch(r'[A-Z0-9.\-=^]{1,25}', x) for x in v):
+                out.append(f'{pid}: deny_symbols must be a list of upper-case symbols')
+    return out
+
+
 def quote_id(q):
     return sha({k: q.get(k) for k in sorted(q) if k != 'quote_id'})
 
