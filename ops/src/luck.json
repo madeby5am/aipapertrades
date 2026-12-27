@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T03:00:00Z",
+ "at": "2026-12-27T03:00:00Z",
  "n": 1000,
  "method": "ops/luck.py (see the docstring); display only",
  "races": {
@@ -156,12 +156,12 @@
      "LMT",
      "RSP"
     ],
-    "random_median": 0.03532,
-    "random_p10": 0.02709,
-    "random_p90": 0.04358,
-    "gap_pts": -5.29,
-    "spread_pts": 1.65,
-    "capped_share": 0.035
+    "random_median": 0.03516,
+    "random_p10": 0.02652,
+    "random_p90": 0.04347,
+    "gap_pts": -5.27,
+    "spread_pts": 1.7,
+    "capped_share": 0.043
    }
   },
   "Crypto": {
@@ -229,9 +229,9 @@
    },
    "chatgpt": {
     "n_trades": 47,
-    "invested_hours": 1153,
+    "invested_hours": 1177,
     "ai_return": -0.06973,
-    "ai_vol_hourly": 0.001122,
+    "ai_vol_hourly": 0.00111,
     "beta": 0.01,
     "beta_vs": "BTC-USD",
     "status": "ok",
@@ -251,24 +251,24 @@
      "LINK-USD",
      "LTC-USD"
     ],
-    "random_median": -0.0201,
-    "random_p10": -0.02552,
-    "random_p90": -0.01449,
-    "gap_pts": -4.96,
-    "spread_pts": 1.1,
+    "random_median": -0.02386,
+    "random_p10": -0.03057,
+    "random_p90": -0.01966,
+    "gap_pts": -4.59,
+    "spread_pts": 1.09,
     "capped_share": 0.0
    }
   },
   "China": {
    "claude": {
     "n_trades": 2,
-    "invested_hours": 1393,
+    "invested_hours": 1417,
     "ai_return": 0.00681,
-    "ai_vol_hourly": 0.000778,
+    "ai_vol_hourly": 0.000771,
     "beta": 0.05,
     "beta_vs": "510300.SS",
     "status": "ok",
-    "percentile": 48.6,
+    "percentile": 48.0,
     "band": 3.1,
     "k": 2,
     "shorts_allowed": false,
@@ -284,11 +284,11 @@
      "159919.SZ",
      "512480.SS"
     ],
-    "random_median": 0.00738,
-    "random_p10": -0.00165,
+    "random_median": 0.00688,
+    "random_p10": -0.00188,
     "random_p90": 0.0143,
-    "gap_pts": -0.06,
-    "spread_pts": 1.59,
+    "gap_pts": -0.01,
+    "spread_pts": 1.62,
     "capped_share": 0.0
    },
    "gemini": {
@@ -324,14 +324,14 @@
    },
    "chatgpt": {
     "n_trades": 4,
-    "invested_hours": 1394,
+    "invested_hours": 1418,
     "ai_return": -0.00229,
-    "ai_vol_hourly": 0.000346,
+    "ai_vol_hourly": 0.000343,
     "beta": 0.03,
     "beta_vs": "510300.SS",
     "status": "ok",
-    "percentile": 4.0,
-    "band": 1.2,
+    "percentile": 5.2,
+    "band": 1.4,
     "k": 2,
     "shorts_allowed": false,
     "universe": [
@@ -347,10 +347,10 @@
      "512480.SS"
     ],
     "random_median": 0.00338,
-    "random_p10": -0.00063,
+    "random_p10": -0.00074,
     "random_p90": 0.00644,
     "gap_pts": -0.57,
-    "spread_pts": 0.71,
+    "spread_pts": 0.72,
     "capped_share": 0.0
    }
   },
@@ -514,9 +514,9 @@
    },
    "chatgpt": {
     "n_trades": 13,
-    "invested_hours": 932,
+    "invested_hours": 956,
     "ai_return": -0.027,
-    "ai_vol_hourly": 0.000738,
+    "ai_vol_hourly": 0.000729,
     "beta": 0.01,
     "beta_vs": "XLE",
     "status": "ok",
@@ -536,24 +536,24 @@
      "XOM",
      "COP"
     ],
-    "random_median": 0.00373,
-    "random_p10": 0.00117,
-    "random_p90": 0.0069,
+    "random_median": 0.00372,
+    "random_p10": 0.00103,
+    "random_p90": 0.00684,
     "gap_pts": -3.07,
-    "spread_pts": 0.57,
+    "spread_pts": 0.58,
     "capped_share": 0.0
    }
   },
   "Currencies": {
    "claude": {
     "n_trades": 3,
-    "invested_hours": 1401,
+    "invested_hours": 1425,
     "ai_return": -0.00269,
-    "ai_vol_hourly": 0.000264,
+    "ai_vol_hourly": 0.000262,
     "beta": 0.01,
     "beta_vs": "CAD=X",
     "status": "ok",
-    "percentile": 40.6,
+    "percentile": 39.2,
     "band": 3.0,
     "k": 2,
     "shorts_allowed": true,
@@ -567,11 +567,11 @@
      "NZDUSD=X",
      "MXN=X"
     ],
-    "random_median": -0.00018,
-    "random_p10": -0.00978,
-    "random_p90": 0.01188,
-    "gap_pts": -0.25,
-    "spread_pts": 2.17,
+    "random_median": 8e-05,
+    "random_p10": -0.00981,
+    "random_p90": 0.0098,
+    "gap_pts": -0.28,
+    "spread_pts": 1.96,
     "capped_share": 0.0
    },
    "gemini": {
@@ -636,9 +636,9 @@
   "Safe": {
    "claude": {
     "n_trades": 3,
-    "invested_hours": 1401,
+    "invested_hours": 1425,
     "ai_return": 0.01375,
-    "ai_vol_hourly": 0.000354,
+    "ai_vol_hourly": 0.000351,
     "beta": -0.01,
     "beta_vs": "SPY",
     "status": "ok",
@@ -658,21 +658,21 @@
     ],
     "random_median": 0.00077,
     "random_p10": -0.0063,
-    "random_p90": 0.01348,
+    "random_p90": 0.01349,
     "gap_pts": 1.3,
     "spread_pts": 1.98,
     "capped_share": 0.0
    },
    "gemini": {
     "n_trades": 10,
-    "invested_hours": 1402,
+    "invested_hours": 1426,
     "ai_return": 0.01279,
-    "ai_vol_hourly": 0.000376,
+    "ai_vol_hourly": 0.000372,
     "beta": -0.01,
     "beta_vs": "SPY",
     "status": "ok",
-    "percentile": 98.6,
-    "band": 0.7,
+    "percentile": 98.2,
+    "band": 0.8,
     "k": 4,
     "shorts_allowed": false,
     "universe": [
@@ -685,18 +685,18 @@
      "BND",
      "GLD"
     ],
-    "random_median": 0.00308,
-    "random_p10": -0.00443,
-    "random_p90": 0.01189,
+    "random_median": 0.00309,
+    "random_p10": -0.00444,
+    "random_p90": 0.01186,
     "gap_pts": 0.97,
     "spread_pts": 1.63,
     "capped_share": 0.0
    },
    "chatgpt": {
     "n_trades": 8,
-    "invested_hours": 1402,
+    "invested_hours": 1426,
     "ai_return": 0.00942,
-    "ai_vol_hourly": 0.000379,
+    "ai_vol_hourly": 0.000376,
     "beta": -0.01,
     "beta_vs": "SPY",
     "status": "ok",
@@ -715,10 +715,10 @@
      "GLD"
     ],
     "random_median": 0.00409,
-    "random_p10": -0.00448,
-    "random_p90": 0.01133,
+    "random_p10": -0.00404,
+    "random_p90": 0.01134,
     "gap_pts": 0.53,
-    "spread_pts": 1.58,
+    "spread_pts": 1.54,
     "capped_share": 0.0
    }
   }
@@ -727,18 +727,18 @@
   "claude": {
    "n_bets": 31,
    "status": "ok",
-   "percentile": 55.9,
+   "percentile": 55.0,
    "band": 3.1,
    "actual_cad": 2000.28,
-   "random_median_cad": 302.63
+   "random_median_cad": 388.28
   },
   "gemini": {
    "n_bets": 92,
    "status": "ok",
-   "percentile": 62.9,
-   "band": 3.0,
+   "percentile": 58.6,
+   "band": 3.1,
    "actual_cad": 6424.38,
-   "random_median_cad": 262.51
+   "random_median_cad": 1563.33
   },
   "chatgpt": {
    "n_bets": 28,
@@ -746,7 +746,7 @@
    "percentile": 32.9,
    "band": 2.9,
    "actual_cad": -3895.54,
-   "random_median_cad": 177.48
+   "random_median_cad": 548.96
   }
  },
  "missing_symbols": []
