@@ -35,7 +35,7 @@ for part in ('style', 'markup', 'script'):
 script = re.sub(r"\.attr\('(stroke|fill)', '(var\(--[a-z0-9-]+\))'\)", r".style('\1', '\2')", script)
 
 # site name and About wording
-markup = sub(markup, '<h1 class="st-title">Simulation Tracker</h1>', '<h1 class="st-title"><img class="st-lockup lockup-dark" src="/brand/logo-wide.svg?v=logo5" alt="PaperTrades.AI" width="3676" height="475"><img class="st-lockup lockup-light" src="/brand/logo-wide-light.svg?v=logo5" alt="PaperTrades.AI" width="3676" height="475" loading="lazy"><b class="st-s1-badge" title="Season 1: Oct 28 to Nov 28, 2026">Season 1</b><b class="pt-ai-badge" data-ai-badge></b></h1>', 1)
+markup = sub(markup, '<h1 class="st-title">Simulation Tracker</h1>', '<h1 class="st-title"><img class="st-lockup lockup-dark" src="/brand/logo-wide.svg?v=logo6" alt="PaperTrades.AI" width="1689" height="224"><img class="st-lockup lockup-light" src="/brand/logo-wide-light.svg?v=logo6" alt="PaperTrades.AI" width="1689" height="224" loading="lazy"><b class="st-s1-badge" title="Season 1: Oct 28 to Nov 28, 2026">Season 1</b><b class="pt-ai-badge" data-ai-badge></b></h1>', 1)
 markup = sub(markup, '<p class="st-note">Each tab lists the sources used for it; the Ledger tab has the full list.</p>',
              '<p class="st-note">Data last refreshed <b data-draw="refreshed">—</b>. Each tab lists the sources used for it; the Ledger tab has the full list.</p>', 1)
 # sources list at the very end of the About card
@@ -244,7 +244,7 @@ body { background:var(--color-bg); }
 
   .st-title { display: flex; align-items: center; gap: 14px; color: var(--title); }
   .st-title::before { content: none; }
-  .st-lockup { height: 2.3em; width: auto; max-width: min(100%, 420px); flex: none; display: block; }   /* the logo (v5): emblem and name as one vector, no circle (owner, Dec 13) */
+  .st-lockup { height: 2.3em; width: auto; max-width: min(100%, 420px); object-fit: contain; object-position: left center; flex: none; display: block; }   /* never stretched; the logo: emblem and name as one vector, no circle (owner, Dec 13) */
   .st-clock { display: inline-flex; align-items: baseline; gap: 8px; }
   .st-mkt { font-family: var(--font-serif); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-fg-muted); }
   .st-mkt.is-open { color: var(--color-ok); }
@@ -368,7 +368,8 @@ SHIM = r"""
       fetch('data.json?v=' + Date.now(), { cache: 'no-store' })
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then((json) => { base = json; Object.assign(raw, json); status = 'ok'; let m = (window.ptLeader ? window.ptLeader(json) : json.leader) || 'claude'; if (m !== 'claude' && json.models && json.models[m]) api.useModel(m); else { modelListeners.forEach((fn) => { try { fn('claude'); } catch (e) {} }); runAll(); } })
-        .catch((e) => { console.error('data.json failed to load', e); status = 'error'; runAll(); });
+        .catch((e) => { console.error('data.json failed to load', e); status = 'error'; runAll(); })
+        .then(() => { if (window.ptReady) window.ptReady(); });   // the race (or the error note) is drawn: the opening animation leaves
       // live refresh: every minute while the page is open, check the tiny data.ver fingerprint; download data.json only when it changed
       let ver = null;
       const getVer = () => fetch('data.ver?v=' + Date.now(), { cache: 'no-store' }).then((r) => r.ok ? r.text() : null).then((t) => (t || '').trim() || null).catch(() => null);
@@ -450,36 +451,52 @@ try:
 except Exception as _e:
     print('preview picture not updated:', _e)
 
-SPLASH = ('<div id="pt-splash" aria-hidden="true">\n  <style>\n'
-    '    #pt-splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #000; transition: opacity .45s ease; }\n'
-    '    #pt-splash.out { opacity: 0; pointer-events: none; }\n'
-    '    #pt-splash svg { width: min(72vw, 400px); height: auto; overflow: visible; }\n'
-    '    #pt-splash .sp-line { animation: sp-draw 1s cubic-bezier(.5,.05,.2,1) .15s forwards; }\n'
-    '    #pt-splash .sp-head { opacity: 0; transform-box: fill-box; transform-origin: 20% 70%; transform: scale(.2); animation: sp-pop .3s cubic-bezier(.2,.9,.3,1.35) 1.02s forwards; }\n'
-    '    #pt-splash .sp-r { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; transform: translateY(60px) scale(.85); animation: sp-rise .55s cubic-bezier(.2,.9,.25,1.2) forwards; }\n'
-    '    #pt-splash .sp-r1 { animation-delay: .35s; } #pt-splash .sp-r2 { animation-delay: .5s; } #pt-splash .sp-r3 { animation-delay: .65s; }\n'
-    '    #pt-splash .sp-ch { opacity: 0; transform-box: fill-box; transform: translateY(18px); animation: sp-up .4s cubic-bezier(.2,.8,.3,1) forwards; }\n'
-    '    #pt-splash .sp-sub { opacity: 0; font: 500 clamp(13px, 3.4vw, 17px)/1.3 "IBM Plex Sans Condensed", system-ui, sans-serif; letter-spacing: .05em; color: #9b927f; animation: sp-fade .5s ease-out 1.6s forwards; }\n'
-    '    #pt-splash .sp-sub b { color: #32d04c; font-weight: 600; }\n'
-    '    @keyframes sp-draw { to { stroke-dashoffset: 0; } }\n'
-    '    @keyframes sp-pop { to { opacity: 1; transform: scale(1); } }\n'
-    '    @keyframes sp-rise { to { opacity: 1; transform: none; } }\n'
-    '    @keyframes sp-up { to { opacity: 1; transform: none; } }\n'
-    '    @keyframes sp-fade { to { opacity: 1; } }\n'
-    '    @media (prefers-reduced-motion: reduce) { #pt-splash { display: none; } }\n'
-    '  </style>\n  ' + open(os.path.join(SRC, 'splash-logo.svg'), encoding='utf-8').read() + '\n'
-    '  <div class="sp-sub">Three <b>AIs</b>. One race. Pretend money only.</div>\n'
-    '  <script>\n'
-    '    (function () {\n'
-    '      var el = document.getElementById(\'pt-splash\'); if (!el) return;\n'
-    '      try { if (sessionStorage.getItem(\'pt-nosplash\') || sessionStorage.getItem(\'pt-splash-seen\')) { sessionStorage.removeItem(\'pt-nosplash\'); el.remove(); return; } sessionStorage.setItem(\'pt-splash-seen\', \'1\'); } catch (e) {}\n'
-    '      if (window.matchMedia && window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches) { el.remove(); return; }\n'
-    '      var done = false;\n'
-    '      function finish() { if (done) return; done = true; el.classList.add(\'out\'); setTimeout(function () { el.remove(); }, 480); if (!location.hash || location.hash === \'#overview\') window.scrollTo(0, 0); }\n'
-    '      setTimeout(finish, 2600);\n'
-    '      [\'click\', \'keydown\', \'touchstart\'].forEach(function (e) { window.addEventListener(e, finish, { once: true, passive: true }); });\n'
-    '    })();\n'
-    '  </script>\n</div>\n')   # opening animation (plain string: its CSS braces must not be read as placeholders)
+# The opening animation (owner, Dec 27: the new logo and a new loading animation). The logo is there from the first paint; its green arrow
+# is drawn left to right, and the robots give a small nod while the page is still loading. It leaves as soon as the race is drawn
+# (window.ptReady, called by the data layer): no added wait. Never a trap: a tap, click or key closes it, it closes after 2.6 s whatever
+# happens, and the CSS alone hides it at 4 s if scripts fail. Only transform and opacity move, so a busy phone keeps it smooth.
+# Less motion asked for: the finished logo, still. Artwork: ops/src/splash-logo.html, made by ops/logo_v6.py.
+SPLASH = r"""<div id="pt-splash" aria-hidden="true">
+  <style>
+    #pt-splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #000; transition: opacity .28s ease; animation: sp-bail 0s linear 4s forwards; }
+    #pt-splash.out { opacity: 0; pointer-events: none; }
+    #pt-splash .sp-logo { position: relative; width: min(76vw, 420px, 90vh); aspect-ratio: 329 / 287; }
+    #pt-splash .sp-art { position: absolute; left: 6.08%; top: 0; width: 88.15%; aspect-ratio: 290 / 224; }
+    #pt-splash .sp-art img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #pt-splash .sp-name { position: absolute; left: -.3%; bottom: -.35%; width: 100.6%; height: auto; display: block; }
+    #pt-splash .sp-win { position: absolute; inset: 0; overflow: hidden; animation: sp-win .85s cubic-bezier(.45,.05,.25,1) both; }
+    #pt-splash .sp-arrow { animation: sp-arrow .85s cubic-bezier(.45,.05,.25,1) both; }
+    #pt-splash .sp-bots { animation: sp-nod 1.5s ease-in-out .85s infinite; }
+    #pt-splash .sp-sub { font: 500 clamp(13px, 3.4vw, 17px)/1.3 "IBM Plex Sans Condensed", system-ui, sans-serif; letter-spacing: .05em; color: #b3aa96; }
+    #pt-splash .sp-sub b { color: #42e91b; font-weight: 600; }
+    /* the arrow's window slides in from the left while the arrow slides back by the same amount: the arrow stays put and is uncovered */
+    @keyframes sp-win { from { transform: translateX(-100%); } to { transform: none; } }
+    @keyframes sp-arrow { from { transform: translateX(100%); } to { transform: none; } }
+    @keyframes sp-nod { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(1.6%); } }
+    @keyframes sp-bail { to { visibility: hidden; pointer-events: none; } }
+    @media (prefers-reduced-motion: reduce) { #pt-splash { transition: none; } #pt-splash .sp-win, #pt-splash .sp-arrow, #pt-splash .sp-bots { animation: none; } }
+  </style>
+  <script>
+    (function () {
+      var el = document.getElementById('pt-splash'), done = false;
+      window.ptReady = function () {};
+      try { if (sessionStorage.getItem('pt-nosplash') || sessionStorage.getItem('pt-splash-seen')) { sessionStorage.removeItem('pt-nosplash'); el.remove(); return; } sessionStorage.setItem('pt-splash-seen', '1'); } catch (e) {}
+      var evs = ['click', 'keydown', 'touchstart'];
+      function finish() {
+        if (done) return; done = true;
+        evs.forEach(function (e) { window.removeEventListener(e, finish); });
+        el.classList.add('out'); setTimeout(function () { el.remove(); }, 300);
+        if (!location.hash || location.hash === '#overview') window.scrollTo(0, 0);
+      }
+      window.ptReady = finish;
+      setTimeout(finish, 2600);
+      evs.forEach(function (e) { window.addEventListener(e, finish, { passive: true }); });
+    })();
+  </script>
+  <div class="sp-logo">""" + open(os.path.join(SRC, 'splash-logo.html'), encoding='utf-8').read() + """</div>
+  <div class="sp-sub">Three <b>AIs</b>. One race. Pretend money only.</div>
+</div>
+"""
 # The polish pass (owner, Nov 18: "polish papertrades.ai, make it as human friendly as possible ... work with Gemini"; Claude and Gemini:
 # ops/review/polish-nov18.json, ops/review/POLISH_DECISIONS_NOV18.md). It lives in two files of its own, added LAST, so the whole pass
 # can be read in one place and reversed by emptying them: ops/polish.css (looks) and ops/polish.js (small behaviours).
@@ -529,17 +546,17 @@ html = f"""<!doctype html>
 <meta name="twitter:description" content="Independent AI paper-trading experiment with pretend money only: Claude vs Gemini vs ChatGPT trade head to head at real prices, Oct 28 to Nov 28, 2026. No deposits, no accounts, no token.">
 <meta name="twitter:image" content="https://papertrades.ai/og.png?v={OG_V}">
 <link rel="canonical" href="https://papertrades.ai/">
-<link rel="icon" href="/favicon.ico?v=logo5" sizes="any">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=logo5">
+<link rel="icon" href="/favicon.ico?v=logo6" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=logo6">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PaperTrades.AI">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=logo5">
-<link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=logo5">
-<link rel="icon" type="image/png" sizes="16x16" href="/brand/favicon-16.png?v=logo5">
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=logo5">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=logo6">
+<link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=logo6">
+<link rel="icon" type="image/png" sizes="16x16" href="/brand/favicon-16.png?v=logo6">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=logo6">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://papertrades.ai/">
 <meta name="theme-color" content="#0b0b0a">

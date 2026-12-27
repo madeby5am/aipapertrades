@@ -1,8 +1,8 @@
 // Paper Trades app: keeps the race live. Pages and data always come fresh from the network;
 // the last page seen is kept only as an offline fallback, and the icons are cached.
-const CACHE = 'pt-app-v2';
+const CACHE = 'pt-app-v3';
 const ICONS = ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ICONS)).catch(() => {})); self.skipWaiting(); });
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ICONS.map((u) => new Request(u, { cache: 'reload' })))).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
