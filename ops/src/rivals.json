@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-28T19:52:02Z",
+  "at": "2026-12-28T20:29:03Z",
   "games": [
    {
     "id": "401915453",
@@ -325807,8 +325807,8 @@
     "away": "Duke Blue Devils",
     "home": "Arizona Wildcats",
     "start": "2026-12-28T22:00Z",
-    "away_ml": 340,
-    "home_ml": -440
+    "away_ml": 360,
+    "home_ml": -470
    },
    {
     "id": "401893013",
@@ -325816,8 +325816,8 @@
     "away": "Detroit Red Wings",
     "home": "Buffalo Sabres",
     "start": "2026-12-29T00:00Z",
-    "away_ml": 114,
-    "home_ml": -135
+    "away_ml": 110,
+    "home_ml": -130
    },
    {
     "id": "401893014",
@@ -325889,7 +325889,7 @@
     "home": "Detroit Lions",
     "start": "2026-12-29T01:15Z",
     "away_ml": 264,
-    "home_ml": -327
+    "home_ml": -326
    },
    {
     "id": "401910209",
@@ -325915,8 +325915,8 @@
     "away": "Minnesota Timberwolves",
     "home": "Denver Nuggets",
     "start": "2026-12-29T03:30Z",
-    "away_ml": 180,
-    "home_ml": -216
+    "away_ml": 189,
+    "home_ml": -228
    },
    {
     "id": "401918095",
@@ -326018,6 +326018,15 @@
     "home_ml": 164
    },
    {
+    "id": "401913534",
+    "short": "NCAAB",
+    "away": "Seattle U Redhawks",
+    "home": "Illinois Fighting Illini",
+    "start": "2026-12-30T00:00Z",
+    "away_ml": 3600,
+    "home_ml": -10000
+   },
+   {
     "id": "401893024",
     "short": "NHL",
     "away": "Vegas Golden Knights",
@@ -326034,6 +326043,15 @@
     "start": "2026-12-30T01:00Z",
     "away_ml": 100,
     "home_ml": -120
+   },
+   {
+    "id": "401921190",
+    "short": "NCAAB",
+    "away": "Pennsylvania Quakers",
+    "home": "Michigan State Spartans",
+    "start": "2026-12-30T01:00Z",
+    "away_ml": 2100,
+    "home_ml": -4900
    },
    {
     "id": "401918094",
@@ -326158,8 +326176,8 @@
     "away": "Penn State Nittany Lions",
     "home": "Kentucky Wildcats",
     "start": "2026-12-30T20:00Z",
-    "away_ml": 160,
-    "home_ml": -192
+    "away_ml": 170,
+    "home_ml": -205
    },
    {
     "id": "401879194",
