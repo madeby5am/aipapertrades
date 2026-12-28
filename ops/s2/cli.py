@@ -59,6 +59,11 @@ def main(argv=None):
     stt = sub.add_parser('status', help='one read-only report: file, runs, replay, watchdog, readiness (exit 0 ok, 1 attention, 2 blocked)')
     stt.add_argument('--audit', required=True)
     stt.add_argument('--now', required=True, help='ISO time with a zone (self-reported)')
+    rh = sub.add_parser('rehearse', help='ACCELERATED SYNTHETIC rehearsal (fake models, generated quotes, TEST stand-ins); not the public dry run')
+    rh.add_argument('--out', required=True, help='a new directory outside the repo')
+    rh.add_argument('--first-day', default='2027-02-01')
+    rh.add_argument('--sessions', type=int, default=5)
+    rh.add_argument('--seed', type=int, default=20270201)
     sub.add_parser('live')
     a = ap.parse_args(argv)
 
@@ -143,6 +148,11 @@ def main(argv=None):
         rep = status.report(a.audit, a.now)
         print(json.dumps(rep, indent=1, sort_keys=True))
         return status.EXIT[rep['overall']]
+    elif a.cmd == 'rehearse':
+        from s2 import rehearse
+        res = rehearse.run(a.out, a.first_day, a.sessions, a.seed)
+        print(json.dumps(res, indent=1, sort_keys=True))
+        return 0 if res['replay']['deterministic'] and res['check_ins_run'] == res['check_ins_scheduled'] else 1
     elif a.cmd == 'live':
         rep = readiness.check(run_dry=False)
         print(readiness.text(rep))

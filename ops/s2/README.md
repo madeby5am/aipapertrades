@@ -80,6 +80,14 @@ Corrections apply only with `signed_off: true` from the reviewer named in `corre
 applies today) and only to price and volume fields (a fail-closed build choice). Live mode also requires the prompt on
 disk to be the approved text and the state's own risk rules to equal `ops/s2/own_limits.json`.
 
+## Accelerated synthetic rehearsal (`rehearse.py`, Dec 29)
+
+`python3 ops/s2/cli.py rehearse --out NEWDIR` runs every scheduled check-in of five session dates (default Feb 1-5, 2027;
+70 check-ins) in about 25 s with fake models and generated quotes, through `checkin.run_slot`, then replays the record and
+reports status, watchdog and daily digests in `summary.json`. It is NOT the planned public dry run and not observed
+trading days. The shipped rules refuse to run while rules are open, so it uses TEST stand-ins for the open rules, in
+memory only (no config change), and says so in every output. Same seed, same bytes.
+
 ## Invariant tests (Dec 29)
 
 `tests/model.py` is an independent model of the fill rules, written from the documented rules and sharing no code with
