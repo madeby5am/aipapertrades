@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-28T17:14:22Z",
+  "at": "2026-12-28T18:02:21Z",
   "games": [
    {
     "id": "401893012",
@@ -325816,8 +325816,8 @@
     "away": "Army Black Knights",
     "home": "Virginia Tech Hokies",
     "start": "2026-12-28T19:00Z",
-    "away_ml": -230,
-    "home_ml": 190
+    "away_ml": -250,
+    "home_ml": 205
    },
    {
     "id": "401915453",
@@ -325825,8 +325825,8 @@
     "away": "Duke Blue Devils",
     "home": "Arizona Wildcats",
     "start": "2026-12-28T22:00Z",
-    "away_ml": 310,
-    "home_ml": -395
+    "away_ml": 320,
+    "home_ml": -410
    },
    {
     "id": "401893013",
@@ -325834,8 +325834,8 @@
     "away": "Detroit Red Wings",
     "home": "Buffalo Sabres",
     "start": "2026-12-29T00:00Z",
-    "away_ml": 120,
-    "home_ml": -142
+    "away_ml": 114,
+    "home_ml": -135
    },
    {
     "id": "401893014",
@@ -325861,8 +325861,8 @@
     "away": "Tampa Bay Lightning",
     "home": "Carolina Hurricanes",
     "start": "2026-12-29T00:00Z",
-    "away_ml": 180,
-    "home_ml": -218
+    "away_ml": 195,
+    "home_ml": -238
    },
    {
     "id": "401910207",
@@ -325907,7 +325907,7 @@
     "home": "Detroit Lions",
     "start": "2026-12-29T01:15Z",
     "away_ml": 264,
-    "home_ml": -327
+    "home_ml": -326
    },
    {
     "id": "401910209",
@@ -325978,7 +325978,7 @@
     "away": "Manchester City",
     "home": "Everton",
     "start": "2026-12-29T20:15Z",
-    "away_ml": -155,
+    "away_ml": -160,
     "home_ml": 400
    },
    {
@@ -325996,8 +325996,8 @@
     "away": "Columbus Blue Jackets",
     "home": "Montreal Canadiens",
     "start": "2026-12-30T00:00Z",
-    "away_ml": 124,
-    "home_ml": -148
+    "away_ml": 130,
+    "home_ml": -155
    },
    {
     "id": "401893020",
@@ -326077,8 +326077,8 @@
     "away": "New Jersey Devils",
     "home": "Utah Mammoth",
     "start": "2026-12-30T02:00Z",
-    "away_ml": -112,
-    "home_ml": -108
+    "away_ml": -115,
+    "home_ml": -105
    },
    {
     "id": "401874426",
@@ -326122,8 +326122,8 @@
     "away": "Louisville Cardinals",
     "home": "Auburn Tigers",
     "start": "2026-12-30T16:30Z",
-    "away_ml": 270,
-    "home_ml": -340
+    "away_ml": 280,
+    "home_ml": -355
    },
    {
     "id": "401878730",
