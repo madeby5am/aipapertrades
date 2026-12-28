@@ -42,6 +42,22 @@ def run(scn, audit_path, state=None):
     return state, out, audit, transport
 
 
+def parts_for(scn, transport=None):
+    """Dry-run parts for checkin.run_slot: the scenario's pack, quotes and corporate actions for a slot, fake models."""
+    cfg = load_config(scn.get('config_overrides'))
+    transport = transport or FakeTransport(cfg.participants(), scn['replies'])
+    by_slot = {utc(s['slot']): s for s in scn['slots']}
+
+    def parts(slot):
+        s = by_slot[utc(slot)]
+        clock = FakeClock(utc(s['slot']))
+        p = s['pack']
+        return {'transport': transport, 'quote_source': FixtureQuotes(s.get('quotes', {}), clock), 'clock': clock, 'keys': DRY_KEYS,
+                'pack': build_pack(p['as_of'], p.get('quotes', []), p.get('news', []), p.get('missing', []), p.get('sources', [])),
+                'corporate_actions': s.get('corporate_actions', ()), 'own_limits': scn.get('own_limits')}
+    return cfg, parts
+
+
 def load(path):
     with open(path) as f:
         return json.load(f)

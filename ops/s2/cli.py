@@ -39,6 +39,11 @@ def main(argv=None):
     wd = sub.add_parser('watchdog')
     wd.add_argument('--audit', required=True)
     wd.add_argument('--now', required=True, help='ISO time with a zone (self-reported; not an outside timestamp)')
+    ck = sub.add_parser('checkin', help='run ONE scheduled slot from the record alone (dry run with a scenario file)')
+    ck.add_argument('--audit', required=True)
+    ck.add_argument('--slot', required=True)
+    ck.add_argument('--now', required=True, help='ISO time with a zone (self-reported)')
+    ck.add_argument('--scenario', required=True, help='dry-run parts: fake models and fixture feeds for the slot')
     sub.add_parser('live')
     a = ap.parse_args(argv)
 
@@ -78,6 +83,15 @@ def main(argv=None):
         rep = watchdog.health(AuditLog(a.audit).records, a.now)
         print(json.dumps(rep, indent=1, sort_keys=True))
         return {'ok': 0, 'problems': 1, 'cannot_verify': 3}[rep['status']]   # sends nothing; exit code only
+    elif a.cmd == 'checkin':
+        from s2 import checkin
+        cfg, parts = scenario.parts_for(scenario.load(a.scenario))
+        try:
+            res = checkin.run_slot(a.audit, a.slot, a.now, 'dry_run', parts, cfg)
+        except Exception as e:   # every refusal says why; exit 1
+            print(f'REFUSED: {type(e).__name__}: {e}')
+            return 1
+        print(json.dumps({k: v for k, v in res.items() if k != 'standings'}, sort_keys=True))
     elif a.cmd == 'live':
         rep = readiness.check(run_dry=False)
         print(readiness.text(rep))

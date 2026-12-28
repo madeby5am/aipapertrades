@@ -14,7 +14,7 @@ race Feb 8 to Apr 2, 2027 (owner, Dec 16).
 - [x] Hash-chained audit record of prompts, model IDs, tokens, costs, misses, refusals, quotes, fills, standings, corrections
 - [x] Deterministic replay and the correction protocol (sign-off required) (T4 replay part, T6 mechanics)
 - [x] Budget and uptime report from the record, US$600 cap, equal cuts for all AIs (no spending)
-- [x] 184 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
+- [x] 190 tests incl. a golden scenario, failure and missing-data cases, an end-to-end CLI dry run and regression tests
       for every review finding (Dec 17)
 - [x] Live mode checks every readiness gate inside the runner itself, not only in the CLI
 
@@ -70,7 +70,7 @@ Sources are proposals (the Nov 1 plan is headed "owner's approval pending"; the 
 ## Engineering still to do (blocking)
 - [ ] Live quote feed with bid/ask, ADV and option open interest/volume (Season 1's Yahoo chart feed has no bid/ask or
       ADV; Cboe options data as in Season 1) and the live data/news pack builder
-- [ ] Season 2 workflow (GitHub Actions) on the frozen schedule, with the Season 1 lessons: checkpoint after each AI, time
+- [ ] Season 2 workflow (GitHub Actions) on the frozen schedule, calling the one-slot entrypoint `checkin.run_slot` (built Dec 28), with the Season 1 lessons: checkpoint after each AI, time
       limits, independent watchdog. Not created here on purpose: no production schedule changes without the owner
 - [ ] Event check-ins (R4: S&P/Nasdaq 1.5% in an hour, VIX +20%, central-bank surprise; at most 1 a day)
 - [ ] Betting track (Sports, Predictions; profit + closing-line value; never in the championship)

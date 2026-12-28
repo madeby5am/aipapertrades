@@ -80,6 +80,14 @@ Corrections apply only with `signed_off: true` from the reviewer named in `corre
 applies today) and only to price and volume fields (a fail-closed build choice). Live mode also requires the prompt on
 disk to be the approved text and the state's own risk rules to equal `ops/s2/own_limits.json`.
 
+## One check-in per process (`checkin.py`)
+
+`checkin.run_slot(audit, slot, now, mode, parts)` (and `cli.py checkin --audit --slot --now --scenario` for dry runs) runs
+ONE scheduled slot with state rebuilt from the audit record alone, as a scheduler starting a fresh process per slot would.
+The slot must be in the configured schedule, at or before `now`, inside the season and not completed; a day whose
+schedule needs an open rule is refused. The caller picks the slot: whether missed slots are caught up is not decided.
+Live mode keeps every gate of `run_checkin` and refuses today.
+
 ## Watchdog detector (`watchdog.py`; Nov 19 lessons, three AIs)
 
 `cli.py watchdog --audit FILE --now TIME` reads the record only and reports: chain intact, replay deterministic,

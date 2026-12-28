@@ -153,7 +153,8 @@ def check(cfg=None, run_dry=True):
     add('own_risk_rules', not why, 'R5 (proposal): every AI has valid own risk rules in ops/s2/own_limits.json' if not why else
         'R5 (proposal): ' + '; '.join(why[:6]))
     add('live_feeds', LIVE_FEEDS_BUILT, 'live quotes with bid/ask, volume (ADV) and option OI, plus the shared data/news pack builder')
-    add('scheduler', SCHEDULER_BUILT, 'Season 2 workflow (deliberately not created in this build)')
+    add('scheduler', SCHEDULER_BUILT, 'the one-slot entrypoint exists (checkin.run_slot / cli.py checkin: state from the record, '
+        'scheduled slots only); the workflow that would call it is deliberately not created, and catch-up of missed slots is open')
     add('seal_publication', PUBLISHER_BUILT and cfg.status('publication.seal_destination') == 'decided',
         'T2 (proposal): the runner already builds each seal manifest and refuses to fill without a publisher receipt; '
         'missing: the destination (publication.seal_destination, open) and a real publisher for it')
