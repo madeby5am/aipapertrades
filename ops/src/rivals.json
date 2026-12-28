@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-28T21:16:00Z",
+  "at": "2026-12-28T21:58:49Z",
   "games": [
    {
     "id": "401915453",
@@ -325807,8 +325807,8 @@
     "away": "Duke Blue Devils",
     "home": "Arizona Wildcats",
     "start": "2026-12-28T22:00Z",
-    "away_ml": 360,
-    "home_ml": -470
+    "away_ml": 380,
+    "home_ml": -500
    },
    {
     "id": "401893013",
@@ -325888,8 +325888,8 @@
     "away": "New York Giants",
     "home": "Detroit Lions",
     "start": "2026-12-29T01:15Z",
-    "away_ml": 263,
-    "home_ml": -326
+    "away_ml": 260,
+    "home_ml": -321
    },
    {
     "id": "401910209",
@@ -325924,8 +325924,8 @@
     "away": "Virginia Cavaliers",
     "home": "Clemson Tigers",
     "start": "2026-12-29T17:00Z",
-    "away_ml": -598,
-    "home_ml": 453
+    "away_ml": -600,
+    "home_ml": 455
    },
    {
     "id": "401874424",
@@ -326140,8 +326140,8 @@
     "away": "AFC Bournemouth",
     "home": "Crystal Palace",
     "start": "2026-12-30T19:30Z",
-    "away_ml": 110,
-    "home_ml": 235
+    "away_ml": 100,
+    "home_ml": 245
    },
    {
     "id": "401879191",
