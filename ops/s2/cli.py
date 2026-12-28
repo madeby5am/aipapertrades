@@ -56,6 +56,9 @@ def main(argv=None):
     ar.add_argument('--out', required=True, help='a new file; refused if it exists')
     aru = sub.add_parser('audit-runs', help='read-only: every run in the record and its state (committed, incomplete, cut)')
     aru.add_argument('--audit', required=True)
+    stt = sub.add_parser('status', help='one read-only report: file, runs, replay, watchdog, readiness (exit 0 ok, 1 attention, 2 blocked)')
+    stt.add_argument('--audit', required=True)
+    stt.add_argument('--now', required=True, help='ISO time with a zone (self-reported)')
     sub.add_parser('live')
     a = ap.parse_args(argv)
 
@@ -135,6 +138,11 @@ def main(argv=None):
         runs = replay.run_states(AuditLog(a.audit).records)
         print(json.dumps(runs, indent=1, sort_keys=True))
         return 7 if any(r['state'] == 'cut' for r in runs) else 0
+    elif a.cmd == 'status':
+        from s2 import status
+        rep = status.report(a.audit, a.now)
+        print(json.dumps(rep, indent=1, sort_keys=True))
+        return status.EXIT[rep['overall']]
     elif a.cmd == 'live':
         rep = readiness.check(run_dry=False)
         print(readiness.text(rep))

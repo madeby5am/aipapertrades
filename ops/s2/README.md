@@ -80,6 +80,16 @@ Corrections apply only with `signed_off: true` from the reviewer named in `corre
 applies today) and only to price and volume fields (a fail-closed build choice). Live mode also requires the prompt on
 disk to be the approved text and the state's own risk rules to equal `ops/s2/own_limits.json`.
 
+## Provenance and the status report (Dec 29)
+
+Every run_start records which code and runtime produced the run: `runner.code_sha` (SHA-256 over ops/s2/*.py and the
+prompt files, by relative path and content, so it is the same in any checkout), the Python version and the platform. No
+filesystem path and no secret is recorded. Replay lists code changes between runs and says whether the replaying code is
+the code that wrote the last run; records written before this (no `runner` field) still replay and are listed as such.
+It is reported, never used to pass or fail a run. `cli.py status --audit FILE --now TIME` is one read-only report (file
+health, run states, replay, watchdog, readiness): exit 0 ok, 1 attention, 2 blocked (missing, cut-off or broken file, a
+cut run, replay refused or inexact). It never says the season is ready and shows only the record's file name.
+
 ## Commit and crash states (Dec 29)
 
 A run is COMMITTED once its standings are in the record; replay, the state rebuild and the duplicate-slot check all use

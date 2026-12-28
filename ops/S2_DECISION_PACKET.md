@@ -124,6 +124,10 @@ The exact questions to relay to Gemini, Claude and GPT-6.3 Astra are in ops/S2_R
 - Halts: require the feed to report halt status (a missing flag then refuses) or not. Borrow recall on an open short:
   forced cover at the next check-in (not counted against the AI) or hold. Data-pack quote age: a maximum per quote or none.
 
+- Code version (proposal only, Dec 29): each run now records the runner's code fingerprint. Whether live mode must refuse
+  any code other than a fingerprint the owner approved at the freeze (as it does for the prompt), and how a mid-season
+  fix is then approved and announced, is not decided; today a code change is only reported by replay and the watchdog.
+
 ## 9. Approve or replace at the freeze
 - 23 provisional build defaults (schedule lists, benchmarks, budget alerts, minimum fill delay 5 s, partial exits over the
   volume cap, retries, token caps, limits on orders per check-in) and 11 rules the AIs agreed (60 s quote age, cost

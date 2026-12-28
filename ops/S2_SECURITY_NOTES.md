@@ -29,7 +29,13 @@ access, setting or credential was changed or used. Evidence = tests in `ops/s2/t
   and produced a record replay refuses. Now one definition of committed, a fresh-state check, and a single-write commit
   (test_idempotency).
 
+- Provenance (Dec 29): the code fingerprint, Python version and platform of every run are in the record; no path or
+  secret is recorded (test_provenance_status).
+
 ## Known gaps (not fixed here)
+- The code fingerprint is self-reported by the code that runs: it traces honest changes and mistakes; it does not prove
+  which code ran against someone who can change the runner. Live mode does not yet require an approved fingerprint (an
+  open decision).
 - A run cut by a torn write between its fills and its standings wedges the record until an operator decides (void,
   complete from the record, or investigate); the code refuses and changes nothing. The single-write commit makes this
   unreachable by a killed process, not by power loss or a full disk.

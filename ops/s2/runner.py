@@ -15,7 +15,7 @@ import time
 from datetime import date, timedelta
 
 from . import book as B
-from . import datapack, decision, fills, participants, prompt, publish, readiness, scoring
+from . import datapack, decision, fills, participants, prompt, provenance, publish, readiness, scoring
 from . import observe
 from .canon import iso, sha, utc
 
@@ -263,7 +263,8 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
             run_id = f'{base}-r{n}'
     label = cfg.label()
     audit.append('run_start', clock(), {'run_id': run_id, 'slot': iso(slot), 'mode': mode, 'label': label,
-                                       'own_limits': state['own_limits'], 'provisional_output': not label['final']})
+                                       'own_limits': state['own_limits'], 'provisional_output': not label['final'],
+                                       'runner': provenance.runner_info()})
     audit.append('config', clock(), {'run_id': run_id, 'sha': cfg.sha, 'raw': cfg.raw})
     datapack.validate(pack, slot, cfg.get('inputs.max_pack_age_s'))
     psha = datapack.pack_sha(pack)

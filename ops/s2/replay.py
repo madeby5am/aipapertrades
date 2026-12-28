@@ -106,6 +106,15 @@ def _check_decisions(rid, recs, sealed, cfg, state_before):
         raise ReplayError(f'{rid}: the AIs did not get the same system prompt and template')
 
 
+def _replayed_with(last_runner):
+    """The code doing this replay, and whether it is the code that wrote the last recorded run (None if not recorded).
+    A mismatch explains a failed replay; it never excuses one."""
+    from . import provenance
+    me = provenance.runner_info()
+    same = None if not last_runner else last_runner.get('code_sha') == me['code_sha']
+    return {**me, 'same_code_as_last_run': same}
+
+
 def run_states(records):
     """Read-only, structural (no replay): each run's state in the record, for an operator after a crash.
     committed = its standings are recorded (committed_unterminated if its run_end is missing); incomplete = stopped before
@@ -210,8 +219,8 @@ def _check_seal_links(rid, recs, sealed, pack_rec):
 def _replay_runs(records, applied):
     runs, state = _runs(records), None
     out = {'runs': 0, 'matches': 0, 'mismatches': [], 'incomplete': [], 'rejected_corrections': [], 'used_corrections': set(),
-           'rule_changes': [], 'unterminated': []}
-    last_cfg = None
+           'rule_changes': [], 'unterminated': [], 'code_changes': [], 'runs_without_code_record': []}
+    last_cfg = last_code = None
     for recs in runs:
         rid = recs[0]['data']['run_id']
         start = recs[0]['data']
@@ -233,6 +242,15 @@ def _replay_runs(records, applied):
         if last_cfg is not None and cfg.sha != last_cfg.sha:   # reported, never hidden: frozen rules must not change in-season
             out['rule_changes'].append({'run_id': rid, 'from': last_cfg.sha, 'to': cfg.sha, 'was_frozen': last_cfg.raw['frozen'] is True})
         last_cfg = cfg
+        info = start.get('runner') or {}
+        if not info.get('code_sha'):   # a record from before code provenance was kept: said, not guessed
+            out['runs_without_code_record'].append(rid)
+        elif last_code is not None and info['code_sha'] != last_code['code_sha']:
+            out['code_changes'].append({'run_id': rid, 'from': last_code['code_sha'], 'to': info['code_sha'],
+                                        'python_from': last_code.get('python'), 'python_to': info.get('python')})
+        if info.get('code_sha'):
+            last_code = info
+        out['last_runner'] = last_code
         bad = runner.fills.own_limits_problems(start['own_limits'], {p['id'] for p in cfg.participants()})
         if bad:
             raise ReplayError(f'{rid}: invalid own risk rules in the record: ' + '; '.join(bad))
@@ -307,7 +325,8 @@ def replay(records, use_corrections=True):
     out = {'runs': base['runs'], 'matches': base['matches'], 'mismatches': base['mismatches'], 'incomplete': base['incomplete'],
            'deterministic': not base['mismatches'], 'pending_corrections': corr['pending'], 'corrections_applied': [], 'affected': [],
            'rejected_corrections': [], 'unmatched_corrections': [], 'rule_changes': base['rule_changes'],
-           'unterminated': base['unterminated'],
+           'unterminated': base['unterminated'], 'code_changes': base['code_changes'],
+           'runs_without_code_record': base['runs_without_code_record'], 'replayed_with': _replayed_with(base.get('last_runner')),
            'final_standings': base.get('final_standings'), 'state': base.get('state')}
     if use_corrections and corr['applied']:
         fixed = _replay_runs(records, corr['applied'])
