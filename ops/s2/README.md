@@ -80,6 +80,15 @@ Corrections apply only with `signed_off: true` from the reviewer named in `corre
 applies today) and only to price and volume fields (a fail-closed build choice). Live mode also requires the prompt on
 disk to be the approved text and the state's own risk rules to equal `ops/s2/own_limits.json`.
 
+## The feed contract (`feeds.py`)
+
+The feed is an open decision; nothing picks or calls one. `feeds.check_source(source, symbols, not_before, now, cfg)` and
+`cli.py feedcheck --capture FILE ...` check any quote source (or quotes captured to a JSON-lines file) against the contract
+the runner enforces, list which capabilities it has (bid/ask, volume, halt status, borrow, option open interest), and say
+what the current rules do without them: e.g. a last-price-only chart feed passes the contract, but every stock/ETF/crypto
+order is refused for unknown volume and every short for unknown borrow. `RecordedQuoteSource` replays a capture offline;
+one bad line refuses the whole file, and live mode refuses it as a fixture source.
+
 ## One check-in per process (`checkin.py`)
 
 `checkin.run_slot(audit, slot, now, mode, parts)` (and `cli.py checkin --audit --slot --now --scenario` for dry runs) runs

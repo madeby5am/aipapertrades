@@ -37,6 +37,10 @@ The exact questions to relay to Gemini, Claude and GPT-6.3 Astra are in ops/S2_R
   US$600 model cap; price unknown here.
 - Recommended: B if the cost fits; otherwise A plus an explicit decision that Season 2 has no shorts. The feed adapter is
   built only after this choice.
+- Evidence tool: `python3 ops/s2/cli.py feedcheck --capture <quotes.jsonl> ...` on a sample of a candidate feed's quotes
+  says which capabilities it has and what the current rules would refuse. A last-price-only chart feed: with
+  `liquidity.on_missing_adv: refuse` (provisional) EVERY stock/ETF/crypto order is refused, not only shorts, unless the
+  adapter computes average daily volume from the feed's daily bars, or that rule is changed.
 
 ## 2. Models (`participants`, `budget.price_per_mtok_usd`). Unblocks: `models_pinned`, `model_prices_known`, `budget_estimate_within_cap`
 - Gemini: the exact API model ID (none chosen). Claude: confirm `claude-opus-5-5`.
@@ -68,6 +72,9 @@ The exact questions to relay to Gemini, Claude and GPT-6.3 Astra are in ops/S2_R
 - Seal destination (`publication.seal_destination`): A. a public append-only file in this repository, committed before the
   fill B. the site C. an outside service. Recommended: A (no new service; note GitHub's commit time is not an independent
   timestamp, hence the anchor below).
+- Record storage: a simulated season (Dec 28) grew the audit record by about 5.8 MB per 120 check-ins (prompts are kept in
+  full), so about 35 MB for the season. Where it is kept and published (one growing file in the repository would add tens
+  of MB to the history per commit) belongs with this decision. Replay of a whole season takes seconds.
 - Anchoring (`publication.anchor_service`): OpenTimestamps (named in the plan; free; needs its client and network access in
   the workflow) or none (then no outside timestamp may be claimed). Recommended: OpenTimestamps for the daily digest.
 - Outside reviewer (`corrections.reviewer`): a named person; until then no correction can be applied.

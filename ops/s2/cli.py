@@ -44,6 +44,11 @@ def main(argv=None):
     ck.add_argument('--slot', required=True)
     ck.add_argument('--now', required=True, help='ISO time with a zone (self-reported)')
     ck.add_argument('--scenario', required=True, help='dry-run parts: fake models and fixture feeds for the slot')
+    fc = sub.add_parser('feedcheck', help='check captured quotes against the feed contract and show what the rules do with them')
+    fc.add_argument('--capture', required=True, help='JSON lines, one quote per line')
+    fc.add_argument('--not-before', required=True)
+    fc.add_argument('--now', required=True, help='self-reported time with a zone')
+    fc.add_argument('--symbols', required=True, help='comma-separated')
     sub.add_parser('live')
     a = ap.parse_args(argv)
 
@@ -92,6 +97,16 @@ def main(argv=None):
             print(f'REFUSED: {type(e).__name__}: {e}')
             return 1
         print(json.dumps({k: v for k, v in res.items() if k != 'standings'}, sort_keys=True))
+    elif a.cmd == 'feedcheck':
+        from s2 import feeds
+        try:
+            src = feeds.RecordedQuoteSource(a.capture)
+        except ValueError as e:
+            print(f'REFUSED: {e}')
+            return 1
+        rep = feeds.check_source(src, a.symbols.split(','), a.not_before, a.now, Config.load())
+        print(json.dumps(rep, indent=1, sort_keys=True))
+        return 0 if rep['usable'] else 1
     elif a.cmd == 'live':
         rep = readiness.check(run_dry=False)
         print(readiness.text(rep))

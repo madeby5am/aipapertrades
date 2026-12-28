@@ -152,7 +152,8 @@ def check(cfg=None, run_dry=True):
                fills.own_limits_problems(written, ids) + [f'{p}: no rules written' for p in sorted(ids - set(written or {}))])
     add('own_risk_rules', not why, 'R5 (proposal): every AI has valid own risk rules in ops/s2/own_limits.json' if not why else
         'R5 (proposal): ' + '; '.join(why[:6]))
-    add('live_feeds', LIVE_FEEDS_BUILT, 'live quotes with bid/ask, volume (ADV) and option OI, plus the shared data/news pack builder')
+    add('live_feeds', LIVE_FEEDS_BUILT, 'not built: the feed is an open decision. The contract any adapter must pass exists '
+        '(feeds.check_source / cli.py feedcheck); still missing: the chosen feed, its adapter and the shared data/news pack builder')
     add('scheduler', SCHEDULER_BUILT, 'the one-slot entrypoint exists (checkin.run_slot / cli.py checkin: state from the record, '
         'scheduled slots only); the workflow that would call it is deliberately not created, and catch-up of missed slots is open')
     add('seal_publication', PUBLISHER_BUILT and cfg.status('publication.seal_destination') == 'decided',
