@@ -80,6 +80,18 @@ Corrections apply only with `signed_off: true` from the reviewer named in `corre
 applies today) and only to price and volume fields (a fail-closed build choice). Live mode also requires the prompt on
 disk to be the approved text and the state's own risk rules to equal `ops/s2/own_limits.json`.
 
+## Invariant tests (Dec 29)
+
+`tests/model.py` is an independent model of the fill rules, written from the documented rules and sharing no code with
+`fills.py`. `tests/test_invariants.py` runs 6,000 seeded cases (`tests/fuzzgen.py`: mostly valid orders, with invalid and
+boundary values) through both and requires the same outcome and the same numbers (price, quantity, commission, cost,
+cash, position), an unchanged book on every refusal, and an untouched input. A sensitivity test changes twelve engine
+rules one at a time and requires the same seeds to notice each. Also: hand-computed boundary cases at every limit, a
+parser test whose validity is known by construction, garbage input that must never raise, and a 12-slot random season that
+must replay exactly. About 2 s; a failure prints the seed and the full case. Limits: the model can share a
+misunderstanding of a rule with the engine (the boundary cases are the check on that); the generator covers stocks, ETFs,
+crypto and options with single quotes, not multi-day paths.
+
 ## Provenance and the status report (Dec 29)
 
 Every run_start records which code and runtime produced the run: `runner.code_sha` (SHA-256 over ops/s2/*.py and the

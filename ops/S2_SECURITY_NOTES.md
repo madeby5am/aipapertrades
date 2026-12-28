@@ -32,7 +32,12 @@ access, setting or credential was changed or used. Evidence = tests in `ops/s2/t
 - Provenance (Dec 29): the code fingerprint, Python version and platform of every run are in the record; no path or
   secret is recorded (test_provenance_status).
 
+- Fill engine vs an independent model (Dec 29): 60,000 seeded cases, no disagreement in outcome or numbers; each of twelve
+  deliberately changed rules is detected (test_invariants; evidence kept outside the repo).
+
 ## Known gaps (not fixed here)
+- `liquidity_zero_bid` is unreachable: an option quote without a positive bid is refused earlier as `no_price_basis`
+  (options have no house estimate). Harmless dead branch, left in place.
 - The code fingerprint is self-reported by the code that runs: it traces honest changes and mistakes; it does not prove
   which code ran against someone who can change the runner. Live mode does not yet require an approved fingerprint (an
   open decision).
