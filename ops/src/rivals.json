@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-28T15:11:45Z",
+  "at": "2026-12-28T16:12:18Z",
   "games": [
    {
     "id": "401893012",
@@ -325816,8 +325816,8 @@
     "away": "Army Black Knights",
     "home": "Virginia Tech Hokies",
     "start": "2026-12-28T19:00Z",
-    "away_ml": -185,
-    "home_ml": 154
+    "away_ml": -192,
+    "home_ml": 160
    },
    {
     "id": "401915453",
@@ -325897,8 +325897,8 @@
     "away": "Washington State Cougars",
     "home": "LSU Tigers",
     "start": "2026-12-29T01:00Z",
-    "away_ml": 1740,
-    "home_ml": -3500
+    "away_ml": 1900,
+    "home_ml": -3900
    },
    {
     "id": "401873155",
@@ -325906,8 +325906,8 @@
     "away": "New York Giants",
     "home": "Detroit Lions",
     "start": "2026-12-29T01:15Z",
-    "away_ml": 259,
-    "home_ml": -320
+    "away_ml": 264,
+    "home_ml": -327
    },
    {
     "id": "401910209",
@@ -326023,8 +326023,8 @@
     "away": "Louisville Cardinals",
     "home": "Auburn Tigers",
     "start": "2026-12-30T16:30Z",
-    "away_ml": 260,
-    "home_ml": -325
+    "away_ml": 270,
+    "home_ml": -340
    },
    {
     "id": "401878730",
@@ -326077,8 +326077,8 @@
     "away": "Penn State Nittany Lions",
     "home": "Kentucky Wildcats",
     "start": "2026-12-30T20:00Z",
-    "away_ml": 150,
-    "home_ml": -180
+    "away_ml": 160,
+    "home_ml": -192
    },
    {
     "id": "401879194",
