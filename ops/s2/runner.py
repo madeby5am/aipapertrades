@@ -236,11 +236,15 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
     check_corporate_actions(corporate_actions)                # bad input stops here, before any record or model call
     # the caller's state must be exactly what the record implies: a state that was never saved after a completed run (a
     # crash at the wrong moment) would apply that slot twice and make the record impossible to replay
-    if audit.records:
-        expected = state_from_record(audit.records)
-        if expected is not None and sha(comparable(expected)) != sha(comparable(state)):
-            raise StateMismatch('the state given does not match the audit record; rebuild it with state_from_record()')
-    finished = {r['data']['run_id'] for r in audit.records if r['type'] == 'run_end'}
+    expected = state_from_record(audit.records) if audit.records else None
+    if expected is None:   # no committed run in this record: the only valid start is the fresh state the rules give
+        expected = new_state(cfg, state['own_limits'])
+    if sha(comparable(expected)) != sha(comparable(state)):
+        raise StateMismatch('the state given does not match the audit record (a record with no committed run needs a fresh '
+                            'state); rebuild it with state_from_record()')
+    # committed = its standings are recorded: the SAME definition replay uses. (A run cut between its standings and its
+    # run_end is committed: its slot is never run again.)
+    finished = {r['data']['run_id'] for r in audit.records if r['type'] == 'standings'}
     done_slots = {r['data']['slot'] for r in audit.records if r['type'] == 'run_start' and r['data']['run_id'] in finished}
     if iso(slot) in done_slots:
         raise DuplicateRun(f'slot {iso(slot)} already has a completed run; a crashed run may be retried, a completed one not')
@@ -365,11 +369,12 @@ def run_checkin(cfg, state, slot, audit, *, mode, transport, quote_source, pack,
     for ca in corporate_actions:
         audit.append('corporate_action', clock(), {'run_id': run_id, **ca})
     new, events, stand = apply_run(cfg, state, slot, sealed, quotes, corporate_actions)
-    for e in events:
-        kind = e['kind']
-        audit.append(kind if kind in ('fill', 'refusal', 'financing', 'corporate_action') else 'note', clock(),
-                     {'run_id': run_id, **{k: v for k, v in e.items() if k != 'kind'}})
-    audit.append('standings', clock(), {'run_id': run_id, 'standings': stand, 'sha': sha(stand), 'label': label})
+    # COMMIT: the run's whole result goes to the record in one write (all of it or none of it if the process is killed).
+    # A run counts as committed once its standings are in the record; that one definition is used everywhere.
+    batch = [(e['kind'] if e['kind'] in ('fill', 'refusal', 'financing', 'corporate_action') else 'note', clock(),
+              {'run_id': run_id, **{k: v for k, v in e.items() if k != 'kind'}}) for e in events]
+    batch.append(('standings', clock(), {'run_id': run_id, 'standings': stand, 'sha': sha(stand), 'label': label}))
     new['runs'].append({'run_id': run_id, 'slot': iso(slot), 'standings_sha': sha(stand)})
-    audit.append('run_end', clock(), {'run_id': run_id, 'state_sha': sha(new)})
+    batch.append(('run_end', clock(), {'run_id': run_id, 'state_sha': sha(new)}))
+    audit.append_batch(batch)
     return new, stand

@@ -24,7 +24,15 @@ access, setting or credential was changed or used. Evidence = tests in `ops/s2/t
 - Fail-closed live gate: rules decided and frozen (JSON boolean, freeze time), every readiness gate, real transport, a
   non-fixture feed, a real publisher, the approved prompt, the written own risk rules (test_requirements, test_review2).
 
+- Idempotency after crashes (Dec 29): reproduced on d1c1301 and fixed: a run cut between its standings and its run_end
+  could be run a second time while replay still reported deterministic; a non-fresh state on an empty record was accepted
+  and produced a record replay refuses. Now one definition of committed, a fresh-state check, and a single-write commit
+  (test_idempotency).
+
 ## Known gaps (not fixed here)
+- A run cut by a torn write between its fills and its standings wedges the record until an operator decides (void,
+  complete from the record, or investigate); the code refuses and changes nothing. The single-write commit makes this
+  unreachable by a killed process, not by power loss or a full disk.
 - The lock relies on `fcntl` (Linux and macOS, as on GitHub's Linux runners); where it is missing the runner refuses to
   write rather than write unlocked. It is advisory: it protects against other runner processes, not against a person or
   program that edits the file directly (the tail check and the hash chain then expose the edit). It does not work across

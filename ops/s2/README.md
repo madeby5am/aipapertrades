@@ -80,6 +80,15 @@ Corrections apply only with `signed_off: true` from the reviewer named in `corre
 applies today) and only to price and volume fields (a fail-closed build choice). Live mode also requires the prompt on
 disk to be the approved text and the state's own risk rules to equal `ops/s2/own_limits.json`.
 
+## Commit and crash states (Dec 29)
+
+A run is COMMITTED once its standings are in the record; replay, the state rebuild and the duplicate-slot check all use
+that one definition, so a committed slot is never run again (also when only its `run_end` line is missing). The result
+(fills, refusals, financing, corporate actions, standings, run_end) is written as one batch in a single write. A record
+with no committed run accepts only the fresh state the rules give. `cli.py audit-runs --audit FILE` lists every run as
+committed, committed_unterminated, incomplete (nothing applied) or cut (result lines without standings; exit 7). A cut run
+is refused everywhere and never repaired by the code: how to recover it is an open decision (ops/S2_DECISION_PACKET.md).
+
 ## Record integrity and recovery (`audit.py`)
 
 One writer per record: `checkin.run_slot` holds an OS lock (`<record>.lock`) for the whole check-in, a second writer is

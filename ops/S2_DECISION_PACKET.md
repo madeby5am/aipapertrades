@@ -106,6 +106,14 @@ The exact questions to relay to Gemini, Claude and GPT-6.3 Astra are in ops/S2_R
   the run completes (the others' seals stand).
 - Retry after a crashed run: A. ask the models again B. retry only if no seals were published yet, otherwise record the
   slot as missed. Recommended: B (no second answer after seals may be visible; no double spend).
+- Recovering a CUT run (proposal only, not chosen; Dec 29). Since Dec 29 a run's result is written in one write, so a
+  killed job leaves all of it or none. A torn write (power loss, full disk) could still leave fill lines without
+  standings. Replay, the state rebuild and every later check-in then refuse the record (fail closed), and it is never
+  changed. `cli.py audit-runs` shows the run as `cut`. To continue the season someone must decide, case by case or as a
+  rule: A. void the run with an appended, signed operator record (the sealed decisions are not executed; the slot counts
+  as missed) B. complete it from the record (the sealed decisions and the post-decision quotes are all recorded, so the
+  fills and standings can be recomputed exactly and appended) C. stop and investigate by hand every time.
+  Not built: none of A-C. Related and also open: whether an INCOMPLETE run (stopped before any result) is retried.
 - Wait before a same-model retry (`participants.retry_wait_s`, 15 s provisional = Season 1's precedent only).
 
 ## 8. Trading details. Unblocks: `option_expiry`, `limit_stop_orders`, `market_impact`, `event_checkins`

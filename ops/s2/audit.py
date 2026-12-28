@@ -132,25 +132,38 @@ class AuditLog:
         return self.records[-1]['hash'] if self.records else GENESIS
 
     def append(self, type_, at, data):
-        if type_ not in TYPES:
-            raise AuditError(f'unknown record type {type_}')
+        return self.append_batch([(type_, at, data)])[-1]
+
+    def append_batch(self, items):
+        """Append several records as ONE write (then one sync). A run's result (its fills, standings and run_end) is
+        committed this way: if the process is killed, the file holds all of those lines or none of them. Only a torn
+        write (power loss, a full disk) can leave part of a batch; that state is diagnosed, never repaired silently."""
+        for type_, _, _ in items:
+            if type_ not in TYPES:
+                raise AuditError(f'unknown record type {type_}')
         if os.path.exists(self.path):   # the file must still end where this writer left it (catches a second writer)
             last = _last_line(self.path)
             disk_head = json.loads(last)['hash'] if last else GENESIS
             if disk_head != self.head:
                 raise AuditError('the record changed under this writer (another writer?); nothing was appended')
-        rec = {'seq': len(self.records), 'type': type_, 'at': iso(at), 'data': data, 'prev': self.head}
-        rec['hash'] = sha(rec)
-        line = canon(rec)
+        lines, head, seq = [], self.head, len(self.records)
+        for type_, at, data in items:
+            rec = {'seq': seq, 'type': type_, 'at': iso(at), 'data': data, 'prev': head}
+            rec['hash'] = sha(rec)
+            lines.append(canon(rec))        # every line is built (and so validated) before anything is written
+            head, seq = rec['hash'], seq + 1
         d = os.path.dirname(self.path)
         if d:
             os.makedirs(d, exist_ok=True)
-        with open(self.path, 'a') as f:   # append only, flushed and synced at once: a crash loses at most the record being written
-            f.write(line + '\n')
-            f.flush()
+        blob = ('\n'.join(lines) + '\n').encode()
+        with open(self.path, 'ab', buffering=0) as f:   # unbuffered: one write call for the whole batch, then synced
+            view = memoryview(blob)
+            while view:
+                view = view[f.write(view):]
             os.fsync(f.fileno())
-        self.records.append(json.loads(line))
-        return self.records[-1]
+        new = [json.loads(x) for x in lines]
+        self.records.extend(new)
+        return new
 
     def of(self, type_, run_id=None):
         return [r for r in self.records if r['type'] == type_ and (run_id is None or r['data'].get('run_id') == run_id)]

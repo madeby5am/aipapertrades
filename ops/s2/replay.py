@@ -106,6 +106,25 @@ def _check_decisions(rid, recs, sealed, cfg, state_before):
         raise ReplayError(f'{rid}: the AIs did not get the same system prompt and template')
 
 
+def run_states(records):
+    """Read-only, structural (no replay): each run's state in the record, for an operator after a crash.
+    committed = its standings are recorded (committed_unterminated if its run_end is missing); incomplete = stopped before
+    any result line (nothing was applied; the slot may be run again); cut = result lines without standings (refused by
+    replay; needs an operator decision)."""
+    out = []
+    for recs in _runs(records):
+        types = [r['type'] for r in recs]
+        applied = [r for r in recs if r['type'] in RUN_EVENT_TYPES and _from_apply_run(r)]
+        if 'standings' in types:
+            state = 'committed' if 'run_end' in types else 'committed_unterminated'
+        else:
+            state = 'cut' if applied or 'run_end' in types else 'incomplete'
+        out.append({'run_id': recs[0]['data']['run_id'], 'slot': recs[0]['data']['slot'], 'state': state, 'first_seq': recs[0]['seq'],
+                    'last_seq': recs[-1]['seq'], 'seals_published': 'seals_published' in types, 'quotes': types.count('quote'),
+                    'result_lines': len(applied)})
+    return out
+
+
 def corrections(records):
     """T6: a correction is applied only when signed off with a real true by the reviewer the rules name
     (corrections.reviewer, decided). While no reviewer is decided, every correction stays pending, with the reason."""
@@ -191,7 +210,7 @@ def _check_seal_links(rid, recs, sealed, pack_rec):
 def _replay_runs(records, applied):
     runs, state = _runs(records), None
     out = {'runs': 0, 'matches': 0, 'mismatches': [], 'incomplete': [], 'rejected_corrections': [], 'used_corrections': set(),
-           'rule_changes': []}
+           'rule_changes': [], 'unterminated': []}
     last_cfg = None
     for recs in runs:
         rid = recs[0]['data']['run_id']
@@ -204,8 +223,10 @@ def _replay_runs(records, applied):
             done = [r['type'] for r in recs if r['type'] in ('fill', 'financing', 'run_end', 'standings')
                     or (r['type'] == 'refusal' and 'seal' in r['data'])
                     or (r['type'] == 'corporate_action' and 'participant' in r['data'])]
-            if done:
-                raise ReplayError(f'{rid}: has {sorted(set(done))} records but no standings')
+            if done:   # kept wording 'but no standings' (tests, tools); the record is never changed by this refusal
+                raise ReplayError(f'{rid}: has {sorted(set(done))} records but no standings: the run was cut while its result '
+                                  'was being written, or records were removed. Its result was never committed. The record is '
+                                  'kept as it is; see `cli.py audit-runs` and the crash-recovery proposal in ops/S2_DECISION_PACKET.md')
             out['incomplete'].append({'run_id': rid, 'seq': recs[0]['seq']})
             continue
         cfg = Config(next(r for r in recs if r['type'] == 'config')['data']['raw'])
@@ -256,6 +277,8 @@ def _replay_runs(records, applied):
             raise ReplayError(f'{rid}: {e}') from None
         state, events, stand = runner.apply_run(cfg, state, start['slot'], sealed, quotes, cas)
         rec = stand_rec['data']
+        if not any(r['type'] == 'run_end' for r in recs):   # committed (standings recorded) but its end marker is missing
+            out['unterminated'].append({'run_id': rid, 'seq': recs[0]['seq']})
         out['runs'] += 1
         # every fill, refusal, financing and corporate-action line the runner wrote must be exactly what replay produces
         recorded = [(r['type'], r['data']) for r in recs if r['type'] in RUN_EVENT_TYPES and _from_apply_run(r)]
@@ -284,6 +307,7 @@ def replay(records, use_corrections=True):
     out = {'runs': base['runs'], 'matches': base['matches'], 'mismatches': base['mismatches'], 'incomplete': base['incomplete'],
            'deterministic': not base['mismatches'], 'pending_corrections': corr['pending'], 'corrections_applied': [], 'affected': [],
            'rejected_corrections': [], 'unmatched_corrections': [], 'rule_changes': base['rule_changes'],
+           'unterminated': base['unterminated'],
            'final_standings': base.get('final_standings'), 'state': base.get('state')}
     if use_corrections and corr['applied']:
         fixed = _replay_runs(records, corr['applied'])

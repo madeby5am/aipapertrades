@@ -54,6 +54,8 @@ def main(argv=None):
     ar = sub.add_parser('audit-recover', help='write a NEW verified copy without an unfinished last write; the original is kept')
     ar.add_argument('--audit', required=True)
     ar.add_argument('--out', required=True, help='a new file; refused if it exists')
+    aru = sub.add_parser('audit-runs', help='read-only: every run in the record and its state (committed, incomplete, cut)')
+    aru.add_argument('--audit', required=True)
     sub.add_parser('live')
     a = ap.parse_args(argv)
 
@@ -124,6 +126,15 @@ def main(argv=None):
         except A.AuditError as e:
             print(f'REFUSED: {e}')
             return 1
+    elif a.cmd == 'audit-runs':
+        from s2 import audit as A
+        st = A.inspect(a.audit)
+        if st['status'] != 'ok':
+            print(json.dumps(st, indent=1, sort_keys=True))
+            return {'missing': 4, 'truncated_tail': 5, 'broken': 6}[st['status']]
+        runs = replay.run_states(AuditLog(a.audit).records)
+        print(json.dumps(runs, indent=1, sort_keys=True))
+        return 7 if any(r['state'] == 'cut' for r in runs) else 0
     elif a.cmd == 'live':
         rep = readiness.check(run_dry=False)
         print(readiness.text(rep))
