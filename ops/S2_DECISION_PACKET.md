@@ -8,6 +8,27 @@ dry run Feb 1-5, race Feb 8 to Apr 2, 2027. Status today: 20 blocking readiness 
 
 Order = what unblocks the most, and what engineering is waiting for.
 
+## Who said what (recorded positions, with sources)
+Only positions written in the repository are listed; nothing is inferred. "Agreed" = the three AIs agreed; no item below
+has the owner's approval except where marked DECIDED.
+- DECIDED by the owner (Dec 16, ops/SEASON2.md): dates, lineup (the same three AIs), Claude through the same runner (T1),
+  open source under MIT (T4 part), US$600 cap, ~15 check-ins a day.
+- Agreed by Claude, Gemini and ChatGPT, owner approval pending: the Nov 1 plan incl. T1-T8 (sealed orders, shared data pack,
+  replay, OpenTimestamps, outside reviewer, correction protocol, golden tests), benchmarks (index, 60/40, random trader),
+  27 of 28 items unanimous (ops/review/season2-r1-nov1.json, season2-r2-nov1.json; the split, on adding Llama, is moot after
+  the Dec 16 lineup decision); R1-R8 costs, fills and liquidity (ops/review/realworld-oct31.json, Oct 31); floors 5/10/20%
+  and equal rank points (ops/review/SEASON2_DECISIONS.md, Oct 30).
+- Loss rule: Gemini and ChatGPT called it fair for Season 1's "Best risk manager" award (ops/review/risk-formula-oct30.json,
+  Oct 30). Never asked for Season 2.
+- Unrestricted (ops/review/risk-split-oct30.json, Oct 30): ChatGPT 3x-5x leverage, no position over 35%; Gemini 3x-5x,
+  uncapped. UNRESOLVED disagreement. ChatGPT also proposed "max 50% deployed" in Strict; not in the draft config.
+- Market impact: ChatGPT alone asked for a depth model "to settle before launch" (realworld-oct31); Gemini said fixed costs
+  "mostly cover" it (ops/review/limits-oct30.json, gemini-3.1-pro-preview). UNRESOLVED.
+- Schedule list: Claude's draft (Dec 16), not voted. Everything marked "Recommended" below: this build's suggestion only.
+- GPT-6.3 Astra: no recorded position on any Season 2 rule (only named as a participant in the Dec 16 review of the site's
+  Season 2 wording, ops/review/S2_COPY_DRAFTS_DEC16.md).
+The exact questions to relay to Gemini, Claude and GPT-6.3 Astra are in ops/S2_REVIEW_REQUEST.md (not sent).
+
 ## 1. Data feed (`ops/SEASON2.md`: "paid real-time data", open). Unblocks: `live_feeds`, and the realism of every fill
 - A. Free chart feed (as Season 1): no bid/ask, volume, halt status or borrow. Every order fills at the house cost estimate,
   the 1%-of-volume cap cannot be checked (orders refused under `liquidity.on_missing_adv: refuse`), and **every short is
