@@ -80,6 +80,14 @@ Corrections apply only with `signed_off: true` from the reviewer named in `corre
 applies today) and only to price and volume fields (a fail-closed build choice). Live mode also requires the prompt on
 disk to be the approved text and the state's own risk rules to equal `ops/s2/own_limits.json`.
 
+## Record integrity and recovery (`audit.py`)
+
+One writer per record: `checkin.run_slot` holds an OS lock (`<record>.lock`) for the whole check-in, a second writer is
+refused at once (`AuditBusy`), and every append first checks that the file still ends at this writer's head. A record with
+an unfinished last write is never read or written as complete. `cli.py audit-inspect --audit FILE` diagnoses read-only
+(exit 0 ok, 5 truncated tail, 6 broken); `cli.py audit-recover --audit FILE --out NEW` writes a NEW verified copy without
+the unfinished last write and never changes the original. Limits and the security self-assessment: ops/S2_SECURITY_NOTES.md.
+
 ## The feed contract (`feeds.py`)
 
 The feed is an open decision; nothing picks or calls one. `feeds.check_source(source, symbols, not_before, now, cfg)` and

@@ -35,19 +35,36 @@ The exact questions to relay to Gemini, Claude and GPT-6.3 Astra are in ops/S2_R
   refused** (borrow unknown). Cost: US$0.
 - B. A paid feed with quotes, volume, halts and borrow availability. Real bid/ask fills; shorts possible. Cost: outside the
   US$600 model cap; price unknown here.
-- Recommended: B if the cost fits; otherwise A plus an explicit decision that Season 2 has no shorts. The feed adapter is
-  built only after this choice.
+- Recommendation (this build's, corrected Dec 28): A free last-price-only feed is NOT a basis for the scored season. Under
+  the current fail-closed rules it refuses every stock, ETF and crypto order (no volume, with `liquidity.on_missing_adv:
+  refuse`, provisional) and every short (no borrow data); and a last price is no credible public basis for bid/ask fills
+  or a halt check. "A plus no shorts" alone would therefore still fill nothing. Any free-feed path is a PRIVATE, UNSCORED
+  REHEARSAL only, until the missing evidence (fill basis, volume, halts) and the rules for it are resolved. These rules are
+  not changed here and no fail-closed check is weakened. For the scored season the open question is which feed provides
+  bid/ask, volume, halt status and borrow, with rights that allow what the site publishes. No vendor is approved; the
+  adapter is built only after the choice.
+- Public sources the owner's team cited (pages viewed by the team as documentation; this session did not open them; no
+  vendor's feed was accessed or used and no terms were accepted; nothing below is a permission, an approval or a price):
+  - Alpaca, support page of Nov 2022 (https://alpaca.markets/support/redistribute-alpaca-api): Alpaca API data cannot be
+    redistributed. Current agreements, any special rights and how derived outputs (e.g. published prices or fills) are
+    treated are unverified.
+  - Twelve Data (https://support.twelvedata.com/en/articles/9935903-us-stock-market-data): its standard real-time venues
+    account for about 5% of US trading volume; full-market real-time needs contact with sales and an extra licence;
+    historical and end-of-day data are described as 100%. Not inferred: consolidated bid/ask, suitability for fills,
+    distribution rights, a total quote or price.
+  - Nasdaq trading halts RSS (https://nasdaqtrader.com/Trader.aspx?id=TradeHaltRSS): free, updates once a minute each
+    trading day and must not be queried more often. A research candidate only, NOT sufficient evidence for a real-time
+    no-fill halt gate: rights, latency, completeness and recovery are unverified. The team viewed its linked terms PDF as
+    documentation only; the feed was not accessed or used and its terms were not accepted; no permission is inferred.
 - Evidence tool: `python3 ops/s2/cli.py feedcheck --capture <quotes.jsonl> ...` on a sample of a candidate feed's quotes
   says which capabilities it has and what the current rules would refuse. A last-price-only chart feed: with
   `liquidity.on_missing_adv: refuse` (provisional) EVERY stock/ETF/crypto order is refused, not only shorts, unless the
   adapter computes average daily volume from the feed's daily bars, or that rule is changed.
 
 ## 2. Models (`participants`, `budget.price_per_mtok_usd`). Unblocks: `models_pinned`, `model_prices_known`, `budget_estimate_within_cap`
-- Gemini: the exact API model ID (none chosen). Claude: confirm `claude-opus-5-5`.
-- ChatGPT: A. OpenAI API directly, pinned to the dated snapshot it reports (exact model checks; needs a price entry for the
-  budget). B. OpenRouter (one prepaid credit, reports each call's cost; one more party in between; an OpenRouter account
-  change appeared upstream on Dec 22).
-- Recommended: A, with the dated snapshot pinned. Either way, per-token prices for all three must be entered.
+- The owner decides the models himself (owner, Dec 28). No model ID or route is researched, selected, recommended or
+  pinned here. What the code needs once decided: each AI's exact model ID (and any reported IDs to accept), its provider,
+  and its per-token prices, entered in `participants` and `budget.price_per_mtok_usd` with status decided.
 
 ## 3. Schedule. Unblocks: `schedule_complete`, the budget estimate, the watchdog's checks on those days
 - Holidays (`season.holiday_schedule`, Feb 15 and Mar 26): A. weekday schedule (14 check-ins) B. weekend schedule (8).

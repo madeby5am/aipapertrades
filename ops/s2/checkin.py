@@ -12,7 +12,7 @@
 from zoneinfo import ZoneInfo
 
 from . import readiness, runner, schedule
-from .audit import AuditLog
+from .audit import AuditLog, exclusive
 from .canon import iso, utc
 from .config import Config
 
@@ -37,12 +37,13 @@ def run_slot(audit_path, slot, now, mode, parts, cfg=None):
     """parts(slot) -> {'transport', 'quote_source', 'pack', 'clock', 'keys', 'publisher', 'corporate_actions', 'own_limits'}."""
     cfg = cfg or Config.load()
     slot = check_slot(cfg, slot, now)                      # before any record
-    audit = AuditLog(audit_path)
-    state = runner.state_from_record(audit.records) if any(r['type'] == 'run_end' for r in audit.records) else None
-    p = parts(slot)
-    if state is None:   # no completed run yet: start from the rules (own risk rules: the written file in live mode)
-        state = runner.new_state(cfg, (readiness.own_limits() if mode == 'live' else p.get('own_limits')) or {})
-    new, stand = runner.run_checkin(cfg, state, slot, audit, mode=mode, transport=p['transport'], quote_source=p['quote_source'],
-                                    pack=p['pack'], clock=p['clock'], keys=p.get('keys'), publisher=p.get('publisher'),
-                                    corporate_actions=p.get('corporate_actions', ()))
+    with exclusive(audit_path):                            # one writer per record; a second check-in is refused at once
+        audit = AuditLog(audit_path)                       # read only after the lock is held
+        state = runner.state_from_record(audit.records) if any(r['type'] == 'run_end' for r in audit.records) else None
+        p = parts(slot)
+        if state is None:   # no completed run yet: start from the rules (own risk rules: the written file in live mode)
+            state = runner.new_state(cfg, (readiness.own_limits() if mode == 'live' else p.get('own_limits')) or {})
+        new, stand = runner.run_checkin(cfg, state, slot, audit, mode=mode, transport=p['transport'], quote_source=p['quote_source'],
+                                        pack=p['pack'], clock=p['clock'], keys=p.get('keys'), publisher=p.get('publisher'),
+                                        corporate_actions=p.get('corporate_actions', ()))
     return {'run_id': new['runs'][-1]['run_id'], 'slot': iso(slot), 'standings': stand, 'records': len(audit.records)}

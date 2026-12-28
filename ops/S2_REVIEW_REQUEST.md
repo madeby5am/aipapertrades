@@ -14,10 +14,11 @@ Answer format, for EACH numbered item: `Qn: AGREE | DISAGREE | AMEND <your exact
 of reasons. Say "NO VIEW" where you have none. Do not assume what the other models said.
 
 ## A. Data and models
-Q1. Feed. Proposed by the build: use a paid feed with bid/ask, volume, halt status and borrow availability if its cost fits;
-    otherwise a free chart feed AND no short selling in Season 2 (with no borrow data every short is refused). Which?
-Q2. ChatGPT route. Proposed by the build: OpenAI API directly, pinned to the dated snapshot the API reports, rather than
-    through OpenRouter. Agree?
+Q1. Feed. Under today's fail-closed rules a last-price-only free feed fills nothing (no volume: every stock/ETF/crypto order
+    refused; no borrow: every short refused) and gives no credible basis for bid/ask fills or halts, so the build proposes
+    it only for a private, unscored rehearsal. For the scored season: what must a feed provide (bid/ask, volume, halt
+    status, borrow, rights to publish derived prices), and is anything acceptable short of that? No vendor is named.
+Q2. (Withdrawn Dec 28: the owner decides the models and their routes himself; do not ask.)
 Q3. Equivalent reasoning settings. Today's draft: Claude adaptive thinking at effort "medium", OpenAI reasoning effort
     "medium", Gemini provider default; the same 16,000-token output cap for all. Is that equivalent? If not, what is?
 Q4. Inputs. Proposed by the build: every AI sees only the same shared, timestamped data pack and no provider web search

@@ -49,6 +49,11 @@ def main(argv=None):
     fc.add_argument('--not-before', required=True)
     fc.add_argument('--now', required=True, help='self-reported time with a zone')
     fc.add_argument('--symbols', required=True, help='comma-separated')
+    ai = sub.add_parser('audit-inspect', help='read-only diagnosis of a record file')
+    ai.add_argument('--audit', required=True)
+    ar = sub.add_parser('audit-recover', help='write a NEW verified copy without an unfinished last write; the original is kept')
+    ar.add_argument('--audit', required=True)
+    ar.add_argument('--out', required=True, help='a new file; refused if it exists')
     sub.add_parser('live')
     a = ap.parse_args(argv)
 
@@ -107,6 +112,18 @@ def main(argv=None):
         rep = feeds.check_source(src, a.symbols.split(','), a.not_before, a.now, Config.load())
         print(json.dumps(rep, indent=1, sort_keys=True))
         return 0 if rep['usable'] else 1
+    elif a.cmd == 'audit-inspect':
+        from s2 import audit as A
+        st = A.inspect(a.audit)
+        print(json.dumps(st, indent=1, sort_keys=True))
+        return {'ok': 0, 'missing': 4, 'truncated_tail': 5, 'broken': 6}[st['status']]
+    elif a.cmd == 'audit-recover':
+        from s2 import audit as A
+        try:
+            print(json.dumps(A.recover_copy(a.audit, a.out), indent=1, sort_keys=True))
+        except A.AuditError as e:
+            print(f'REFUSED: {e}')
+            return 1
     elif a.cmd == 'live':
         rep = readiness.check(run_dry=False)
         print(readiness.text(rep))
