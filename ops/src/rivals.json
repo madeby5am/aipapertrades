@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-29T21:10:43Z",
+  "at": "2026-12-29T21:59:32Z",
   "games": [
    {
     "id": "401874425",
@@ -325807,8 +325807,8 @@
     "away": "Oklahoma State Cowboys",
     "home": "Clemson Tigers",
     "start": "2026-12-29T22:30Z",
-    "away_ml": 180,
-    "home_ml": -218
+    "away_ml": 170,
+    "home_ml": -205
    },
    {
     "id": "401910211",
@@ -326005,8 +326005,8 @@
     "away": "Brooklyn Nets",
     "home": "Portland Trail Blazers",
     "start": "2026-12-30T03:00Z",
-    "away_ml": 296,
-    "home_ml": -373
+    "away_ml": 287,
+    "home_ml": -360
    },
    {
     "id": "401910218",
@@ -326041,8 +326041,8 @@
     "away": "Houston Rockets",
     "home": "Los Angeles Lakers",
     "start": "2026-12-30T03:30Z",
-    "away_ml": -116,
-    "home_ml": -102
+    "away_ml": -125,
+    "home_ml": 105
    },
    {
     "id": "401874427",
@@ -326239,8 +326239,8 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 393,
-    "home_ml": -514
+    "away_ml": 403,
+    "home_ml": -531
    }
   ]
  },
