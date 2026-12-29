@@ -325799,43 +325799,16 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-29T19:24:21Z",
+  "at": "2026-12-29T20:22:03Z",
   "games": [
-   {
-    "id": "401879190",
-    "short": "EPL",
-    "away": "Leeds United",
-    "home": "Hull City",
-    "start": "2026-12-29T19:30Z",
-    "away_ml": -130,
-    "home_ml": 400
-   },
-   {
-    "id": "401879186",
-    "short": "EPL",
-    "away": "Brighton & Hove Albion",
-    "home": "Tottenham Hotspur",
-    "start": "2026-12-29T19:30Z",
-    "away_ml": 115,
-    "home_ml": 235
-   },
-   {
-    "id": "401879192",
-    "short": "EPL",
-    "away": "Manchester City",
-    "home": "Everton",
-    "start": "2026-12-29T20:15Z",
-    "away_ml": -165,
-    "home_ml": 450
-   },
    {
     "id": "401874425",
     "short": "NCAAF",
     "away": "Oklahoma State Cowboys",
     "home": "Clemson Tigers",
     "start": "2026-12-29T22:30Z",
-    "away_ml": 170,
-    "home_ml": -205
+    "away_ml": 180,
+    "home_ml": -218
    },
    {
     "id": "401910211",
@@ -325951,8 +325924,8 @@
     "away": "Vegas Golden Knights",
     "home": "Chicago Blackhawks",
     "start": "2026-12-30T01:00Z",
-    "away_ml": -180,
-    "home_ml": 150
+    "away_ml": -166,
+    "home_ml": 140
    },
    {
     "id": "401893025",
@@ -326068,8 +326041,8 @@
     "away": "Houston Rockets",
     "home": "Los Angeles Lakers",
     "start": "2026-12-30T03:30Z",
-    "away_ml": -119,
-    "home_ml": 100
+    "away_ml": -116,
+    "home_ml": -102
    },
    {
     "id": "401874427",
@@ -326140,8 +326113,8 @@
     "away": "Liverpool",
     "home": "Aston Villa",
     "start": "2026-12-30T20:15Z",
-    "away_ml": 150,
-    "home_ml": 155
+    "away_ml": 155,
+    "home_ml": 150
    },
    {
     "id": "401879189",
@@ -326167,8 +326140,8 @@
     "away": "Buffalo Sabres",
     "home": "Florida Panthers",
     "start": "2026-12-31T00:00Z",
-    "away_ml": 136,
-    "home_ml": -162
+    "away_ml": 142,
+    "home_ml": -170
    },
    {
     "id": "401893032",
