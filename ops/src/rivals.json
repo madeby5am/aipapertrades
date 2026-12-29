@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-29T17:30:52Z",
+  "at": "2026-12-29T18:20:33Z",
   "games": [
    {
     "id": "401874424",
@@ -325807,8 +325807,8 @@
     "away": "East Carolina Pirates",
     "home": "South Carolina Gamecocks",
     "start": "2026-12-29T19:00Z",
-    "away_ml": 425,
-    "home_ml": -575
+    "away_ml": 455,
+    "home_ml": -625
    },
    {
     "id": "401879190",
@@ -325816,8 +325816,8 @@
     "away": "Leeds United",
     "home": "Hull City",
     "start": "2026-12-29T19:30Z",
-    "away_ml": -120,
-    "home_ml": 360
+    "away_ml": -125,
+    "home_ml": 380
    },
    {
     "id": "401879186",
@@ -325825,8 +325825,8 @@
     "away": "Brighton & Hove Albion",
     "home": "Tottenham Hotspur",
     "start": "2026-12-29T19:30Z",
-    "away_ml": 135,
-    "home_ml": 205
+    "away_ml": 120,
+    "home_ml": 230
    },
    {
     "id": "401879192",
@@ -325835,7 +325835,7 @@
     "home": "Everton",
     "start": "2026-12-29T20:15Z",
     "away_ml": -165,
-    "home_ml": 425
+    "home_ml": 450
    },
    {
     "id": "401874425",
@@ -325843,8 +325843,8 @@
     "away": "Oklahoma State Cowboys",
     "home": "Clemson Tigers",
     "start": "2026-12-29T22:30Z",
-    "away_ml": 136,
-    "home_ml": -162
+    "away_ml": 150,
+    "home_ml": -180
    },
    {
     "id": "401910211",
@@ -325870,8 +325870,8 @@
     "away": "LA Clippers",
     "home": "Indiana Pacers",
     "start": "2026-12-30T00:00Z",
-    "away_ml": 262,
-    "home_ml": -325
+    "away_ml": 311,
+    "home_ml": -394
    },
    {
     "id": "401893019",
@@ -325879,8 +325879,8 @@
     "away": "Columbus Blue Jackets",
     "home": "Montreal Canadiens",
     "start": "2026-12-30T00:00Z",
-    "away_ml": 124,
-    "home_ml": -148
+    "away_ml": 114,
+    "home_ml": -135
    },
    {
     "id": "401893020",
@@ -326041,8 +326041,8 @@
     "away": "Brooklyn Nets",
     "home": "Portland Trail Blazers",
     "start": "2026-12-30T03:00Z",
-    "away_ml": 270,
-    "home_ml": -336
+    "away_ml": 287,
+    "home_ml": -359
    },
    {
     "id": "401910218",
@@ -326050,8 +326050,8 @@
     "away": "Philadelphia 76ers",
     "home": "Sacramento Kings",
     "start": "2026-12-30T03:00Z",
-    "away_ml": -397,
-    "home_ml": 313
+    "away_ml": -352,
+    "home_ml": 281
    },
    {
     "id": "401893029",
@@ -326077,8 +326077,8 @@
     "away": "Houston Rockets",
     "home": "Los Angeles Lakers",
     "start": "2026-12-30T03:30Z",
-    "away_ml": -147,
-    "home_ml": 124
+    "away_ml": -154,
+    "home_ml": 130
    },
    {
     "id": "401874427",
@@ -326140,8 +326140,8 @@
     "away": "Penn State Nittany Lions",
     "home": "Kentucky Wildcats",
     "start": "2026-12-30T20:00Z",
-    "away_ml": 185,
-    "home_ml": -225
+    "away_ml": 170,
+    "home_ml": -205
    },
    {
     "id": "401879194",
@@ -326239,8 +326239,8 @@
     "away": "USC Trojans",
     "home": "Ole Miss Rebels",
     "start": "2026-12-31T20:45Z",
-    "away_ml": 140,
-    "home_ml": -166
+    "away_ml": 145,
+    "home_ml": -175
    },
    {
     "id": "401874431",
@@ -326257,8 +326257,8 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 366,
-    "home_ml": -474
+    "away_ml": 367,
+    "home_ml": -475
    }
   ]
  },
