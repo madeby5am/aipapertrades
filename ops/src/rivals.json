@@ -325799,35 +325799,8 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-30T20:09:34Z",
+  "at": "2026-12-30T21:03:57Z",
   "games": [
-   {
-    "id": "401879194",
-    "short": "EPL",
-    "away": "Liverpool",
-    "home": "Aston Villa",
-    "start": "2026-12-30T20:15Z",
-    "away_ml": 155,
-    "home_ml": 160
-   },
-   {
-    "id": "401879189",
-    "short": "EPL",
-    "away": "Chelsea",
-    "home": "Ipswich Town",
-    "start": "2026-12-30T20:15Z",
-    "away_ml": -145,
-    "home_ml": 400
-   },
-   {
-    "id": "401893030",
-    "short": "NHL",
-    "away": "Washington Capitals",
-    "home": "New York Islanders",
-    "start": "2026-12-30T21:00Z",
-    "away_ml": -148,
-    "home_ml": 124
-   },
    {
     "id": "401920581",
     "short": "NCAAB",
@@ -325870,8 +325843,8 @@
     "away": "Washington Wizards",
     "home": "Toronto Raptors",
     "start": "2026-12-31T00:30Z",
-    "away_ml": 263,
-    "home_ml": -327
+    "away_ml": 252,
+    "home_ml": -311
    },
    {
     "id": "401893032",
@@ -325915,8 +325888,8 @@
     "away": "Philadelphia 76ers",
     "home": "Phoenix Suns",
     "start": "2026-12-31T02:00Z",
-    "away_ml": 125,
-    "home_ml": -148
+    "away_ml": 145,
+    "home_ml": -172
    },
    {
     "id": "401910224",
@@ -325942,8 +325915,8 @@
     "away": "Houston Rockets",
     "home": "Golden State Warriors",
     "start": "2026-12-31T03:00Z",
-    "away_ml": -308,
-    "home_ml": 250
+    "away_ml": -290,
+    "home_ml": 236
    },
    {
     "id": "401893034",
@@ -325987,8 +325960,8 @@
     "away": "Montreal Canadiens",
     "home": "Tampa Bay Lightning",
     "start": "2026-12-31T19:00Z",
-    "away_ml": 114,
-    "home_ml": -135
+    "away_ml": -102,
+    "home_ml": -118
    },
    {
     "id": "401893038",
@@ -326032,8 +326005,8 @@
     "away": "Colorado Avalanche",
     "home": "Utah Mammoth",
     "start": "2026-12-31T23:00Z",
-    "away_ml": -135,
-    "home_ml": 114
+    "away_ml": -130,
+    "home_ml": 110
    },
    {
     "id": "401920583",
@@ -326041,8 +326014,8 @@
     "away": "UConn Huskies",
     "home": "Butler Bulldogs",
     "start": "2027-01-01T00:00Z",
-    "away_ml": -416,
-    "home_ml": 327
+    "away_ml": -355,
+    "home_ml": 283
    },
    {
     "id": "401874431",
@@ -326068,8 +326041,8 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 400,
-    "home_ml": -527
+    "away_ml": 424,
+    "home_ml": -564
    },
    {
     "id": "401893041",
