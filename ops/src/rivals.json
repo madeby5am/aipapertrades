@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-30T21:03:57Z",
+  "at": "2026-12-30T21:45:08Z",
   "games": [
    {
     "id": "401920581",
@@ -325906,8 +325906,8 @@
     "away": "Seattle Kraken",
     "home": "Vancouver Canucks",
     "start": "2026-12-31T02:30Z",
-    "away_ml": -112,
-    "home_ml": -108
+    "away_ml": -118,
+    "home_ml": -102
    },
    {
     "id": "401910225",
@@ -325915,8 +325915,8 @@
     "away": "Houston Rockets",
     "home": "Golden State Warriors",
     "start": "2026-12-31T03:00Z",
-    "away_ml": -290,
-    "home_ml": 236
+    "away_ml": -174,
+    "home_ml": 146
    },
    {
     "id": "401893034",
@@ -326041,8 +326041,8 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 424,
-    "home_ml": -564
+    "away_ml": 434,
+    "home_ml": -579
    },
    {
     "id": "401893041",
