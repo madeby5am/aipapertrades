@@ -1,5 +1,16 @@
 [
  {
+  "at": "2026-12-30T03:21:48+00:00",
+  "fills_checked": 0,
+  "bets_checked": 0,
+  "summary": {
+   "fills": {},
+   "fill_amounts": {},
+   "bets": {}
+  },
+  "open_flags": []
+ },
+ {
   "at": "2026-12-29T04:40:15+00:00",
   "fills_checked": 0,
   "bets_checked": 0,
@@ -580,25 +591,6 @@
    },
    "bets": {
     "ok": 33
-   }
-  },
-  "open_flags": []
- },
- {
-  "at": "2026-11-17T11:01:48+00:00",
-  "fills_checked": 9,
-  "bets_checked": 41,
-  "summary": {
-   "fills": {
-    "ok": 6,
-    "ok_partial": 1,
-    "flag": 2
-   },
-   "fill_amounts": {
-    "ok": 9
-   },
-   "bets": {
-    "ok": 41
    }
   },
   "open_flags": []
