@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-30T16:51:46Z",
+  "at": "2026-12-30T17:32:59Z",
   "games": [
    {
     "id": "401878730",
@@ -325816,7 +325816,7 @@
     "away": "AFC Bournemouth",
     "home": "Crystal Palace",
     "start": "2026-12-30T19:30Z",
-    "away_ml": 100,
+    "away_ml": 105,
     "home_ml": 260
    },
    {
@@ -325826,7 +325826,7 @@
     "home": "Fulham",
     "start": "2026-12-30T19:30Z",
     "away_ml": -190,
-    "home_ml": 550
+    "home_ml": 600
    },
    {
     "id": "401879188",
@@ -325843,8 +325843,8 @@
     "away": "Nottingham Forest",
     "home": "Newcastle United",
     "start": "2026-12-30T19:30Z",
-    "away_ml": 265,
-    "home_ml": 100
+    "away_ml": 280,
+    "home_ml": -105
    },
    {
     "id": "401874428",
@@ -325852,8 +325852,8 @@
     "away": "Penn State Nittany Lions",
     "home": "Kentucky Wildcats",
     "start": "2026-12-30T20:00Z",
-    "away_ml": 105,
-    "home_ml": -125
+    "away_ml": 114,
+    "home_ml": -135
    },
    {
     "id": "401879194",
@@ -325898,7 +325898,7 @@
     "home": "Purdue Boilermakers",
     "start": "2026-12-30T23:00Z",
     "away_ml": 115,
-    "home_ml": -138
+    "home_ml": -139
    },
    {
     "id": "401910220",
@@ -325906,8 +325906,8 @@
     "away": "New Orleans Pelicans",
     "home": "Detroit Pistons",
     "start": "2026-12-31T00:00Z",
-    "away_ml": 295,
-    "home_ml": -371
+    "away_ml": 330,
+    "home_ml": -422
    },
    {
     "id": "401893031",
@@ -325960,8 +325960,8 @@
     "away": "Boston Celtics",
     "home": "Chicago Bulls",
     "start": "2026-12-31T01:00Z",
-    "away_ml": -564,
-    "home_ml": 422
+    "away_ml": -600,
+    "home_ml": 445
    },
    {
     "id": "401910223",
@@ -326005,8 +326005,8 @@
     "away": "Toronto Maple Leafs",
     "home": "Los Angeles Kings",
     "start": "2026-12-31T03:00Z",
-    "away_ml": 140,
-    "home_ml": -166
+    "away_ml": 130,
+    "home_ml": -155
    },
    {
     "id": "401874429",
@@ -326032,8 +326032,8 @@
     "away": "Carolina Hurricanes",
     "home": "Detroit Red Wings",
     "start": "2026-12-31T19:00Z",
-    "away_ml": -270,
-    "home_ml": 220
+    "away_ml": -278,
+    "home_ml": 225
    },
    {
     "id": "401893037",
@@ -326104,8 +326104,8 @@
     "away": "Winnipeg Jets",
     "home": "Calgary Flames",
     "start": "2027-01-01T01:00Z",
-    "away_ml": -142,
-    "home_ml": 120
+    "away_ml": -135,
+    "home_ml": 114
    },
    {
     "id": "401873156",
@@ -326113,8 +326113,8 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 408,
-    "home_ml": -539
+    "away_ml": 402,
+    "home_ml": -528
    },
    {
     "id": "401893041",
