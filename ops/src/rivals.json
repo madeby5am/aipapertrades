@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-30T14:56:42Z",
+  "at": "2026-12-30T15:53:48Z",
   "games": [
    {
     "id": "401874427",
@@ -325807,8 +325807,8 @@
     "away": "Louisville Cardinals",
     "home": "Auburn Tigers",
     "start": "2026-12-30T16:30Z",
-    "away_ml": 410,
-    "home_ml": -550
+    "away_ml": 455,
+    "home_ml": -625
    },
    {
     "id": "401878730",
@@ -325843,8 +325843,8 @@
     "away": "Sunderland",
     "home": "Manchester United",
     "start": "2026-12-30T19:30Z",
-    "away_ml": 475,
-    "home_ml": -180
+    "away_ml": 500,
+    "home_ml": -185
    },
    {
     "id": "401879187",
@@ -325852,7 +325852,7 @@
     "away": "Nottingham Forest",
     "home": "Newcastle United",
     "start": "2026-12-30T19:30Z",
-    "away_ml": 275,
+    "away_ml": 265,
     "home_ml": 100
    },
    {
@@ -326050,8 +326050,8 @@
     "away": "Baylor Bears",
     "home": "Missouri Tigers",
     "start": "2027-01-01T00:30Z",
-    "away_ml": 124,
-    "home_ml": -148
+    "away_ml": 120,
+    "home_ml": -142
    },
    {
     "id": "401873156",
@@ -326059,8 +326059,8 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 406,
-    "home_ml": -535
+    "away_ml": 404,
+    "home_ml": -532
    },
    {
     "id": "401874320",
