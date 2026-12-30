@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T11:48:27Z",
+ "at": "2026-12-30T13:00:56Z",
  "q": {
   "chatgpt|AllInTrading|Bitcoin USD": {
    "at": "2026-12-22T03:56:13Z",
@@ -73,10 +73,6 @@
    "at": "2026-11-30T15:04:42Z",
    "px": 672.139
   },
-  "chatgpt|Safe|iShares 0-3 Month Treasury Bond ETF": {
-   "at": "2026-11-29T12:28:36Z",
-   "px": 100.71
-  },
   "chatgpt|Stocks|Direxion Daily 20+ Year Treasury Bear 3X Shares": {
    "at": "2026-12-17T14:11:57Z",
    "px": 42.44
@@ -124,10 +120,6 @@
   "claude|Metals|Silver": {
    "at": "2026-11-30T10:33:00Z",
    "px": 44.165
-  },
-  "claude|Safe|SGOV": {
-   "at": "2026-11-29T12:28:36Z",
-   "px": 100.71
   },
   "claude|Stocks|QQQ": {
    "at": "2026-11-30T15:04:42Z",
@@ -237,29 +229,13 @@
    "at": "2026-11-30T15:04:42Z",
    "px": 72.06
   },
-  "gemini|Safe|State Street SPDR S&P 500 ETF Trust": {
-   "at": "2026-11-29T12:28:36Z",
-   "px": 728.32
-  },
   "gemini|Safe|Vanguard Total Bond Market Index Fund ETF Shares": {
    "at": "2026-12-11T11:57:02Z",
    "px": 71.25
   },
-  "gemini|Safe|iShares 0-3 Month Treasury Bond ETF": {
-   "at": "2026-11-29T12:28:36Z",
-   "px": 100.71
-  },
-  "gemini|Stocks|Alphabet Inc.": {
-   "at": "2026-11-29T12:28:36Z",
-   "px": 274.96
-  },
   "gemini|Stocks|Direxion Daily 20+ Year Treasury Bear 3X Shares": {
    "at": "2026-12-17T14:11:57Z",
    "px": 42.44
-  },
-  "gemini|Stocks|ExxonMobil Holdings Corporation": {
-   "at": "2026-11-29T12:28:36Z",
-   "px": 160.18
   },
   "gemini|Stocks|Graniteshares 2x Short NVDA Daily ETF": {
    "at": "2026-12-12T12:13:06Z",
