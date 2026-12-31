@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T21:24:58Z",
+ "at": "2026-12-31T21:38:13Z",
  "q": {
   "chatgpt|AllInTrading|Bitcoin USD": {
    "at": "2026-12-22T03:56:13Z",
@@ -16,10 +16,6 @@
   "chatgpt|AllInTrading|ProShares UltraPro Short QQQ": {
    "at": "2026-12-26T17:39:35Z",
    "px": 38.09
-  },
-  "chatgpt|AllInTrading|Solana USD": {
-   "at": "2026-11-30T21:28:06Z",
-   "px": 70.99
   },
   "chatgpt|AllInTrading|United States Oil Fund, LP": {
    "at": "2026-12-03T11:30:17Z",
