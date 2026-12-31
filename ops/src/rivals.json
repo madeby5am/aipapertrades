@@ -325799,26 +325799,8 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-31T20:44:33Z",
+  "at": "2026-12-31T21:24:56Z",
   "games": [
-   {
-    "id": "401874430",
-    "short": "NCAAF",
-    "away": "USC Trojans",
-    "home": "Ole Miss Rebels",
-    "start": "2026-12-31T20:45Z",
-    "away_ml": 235,
-    "home_ml": -290
-   },
-   {
-    "id": "401910230",
-    "short": "NBA",
-    "away": "Denver Nuggets",
-    "home": "Minnesota Timberwolves",
-    "start": "2026-12-31T21:00Z",
-    "away_ml": -129,
-    "home_ml": 109
-   },
    {
     "id": "401910231",
     "short": "NBA",
@@ -325888,8 +325870,8 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 456,
-    "home_ml": -620
+    "away_ml": 439,
+    "home_ml": -589
    },
    {
     "id": "401910234",
@@ -326104,8 +326086,8 @@
     "away": "Kansas City Chiefs",
     "home": "Los Angeles Chargers",
     "start": "2027-01-03T01:00Z",
-    "away_ml": -411,
-    "home_ml": 324
+    "away_ml": -413,
+    "home_ml": 325
    }
   ]
  },
