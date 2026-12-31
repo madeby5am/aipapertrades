@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T09:55:41Z",
+ "at": "2026-12-31T10:54:26Z",
  "q": {
   "chatgpt|AllInTrading|Bitcoin USD": {
    "at": "2026-12-22T03:56:13Z",
@@ -112,10 +112,6 @@
   "claude|Metals|Gold": {
    "at": "2026-11-30T15:04:42Z",
    "px": 3663.3
-  },
-  "claude|Metals|Silver": {
-   "at": "2026-11-30T10:33:00Z",
-   "px": 44.165
   },
   "claude|Stocks|QQQ": {
    "at": "2026-11-30T15:04:42Z",
@@ -236,10 +232,6 @@
   "gemini|Stocks|Lockheed Martin Corporation": {
    "at": "2026-12-04T16:58:43Z",
    "px": 621.14
-  },
-  "gemini|Stocks|Microsoft Corporation": {
-   "at": "2026-11-30T10:33:00Z",
-   "px": 492.85
   },
   "gemini|Stocks|NVIDIA Corporation": {
    "at": "2026-12-12T12:13:06Z",
