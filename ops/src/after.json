@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T00:02:01Z",
+ "at": "2026-12-31T00:54:00Z",
  "q": {
   "chatgpt|AllInTrading|Bitcoin USD": {
    "at": "2026-12-22T03:56:13Z",
@@ -152,14 +152,6 @@
   "gemini|AllInTrading|ProShares UltraPro Short QQQ": {
    "at": "2026-12-14T16:19:44Z",
    "px": 46.21
-  },
-  "gemini|China|E Fund ChiNext ETF": {
-   "at": "2026-11-30T00:08:34Z",
-   "px": 2.471
-  },
-  "gemini|China|Huatai-PineBridge CSI 300 ETF": {
-   "at": "2026-11-30T00:08:34Z",
-   "px": 4.162
   },
   "gemini|Crypto|Bitcoin": {
    "at": "2026-12-06T12:40:08Z",
