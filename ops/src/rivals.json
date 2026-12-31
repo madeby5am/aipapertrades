@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-31T14:01:53Z",
+  "at": "2026-12-31T14:56:27Z",
   "games": [
    {
     "id": "401874429",
@@ -325807,8 +325807,8 @@
     "away": "Florida Gators",
     "home": "Nebraska Cornhuskers",
     "start": "2026-12-31T17:00Z",
-    "away_ml": -135,
-    "home_ml": 114
+    "away_ml": -130,
+    "home_ml": 110
    },
    {
     "id": "401910226",
@@ -325960,8 +325960,8 @@
     "away": "Los Angeles Lakers",
     "home": "New Orleans Pelicans",
     "start": "2027-01-01T01:00Z",
-    "away_ml": -640,
-    "home_ml": 465
+    "away_ml": -660,
+    "home_ml": 479
    },
    {
     "id": "401910233",
@@ -325987,7 +325987,7 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 462,
+    "away_ml": 461,
     "home_ml": -630
    },
    {
@@ -325996,8 +325996,8 @@
     "away": "New York Knicks",
     "home": "Phoenix Suns",
     "start": "2027-01-01T02:00Z",
-    "away_ml": -130,
-    "home_ml": 110
+    "away_ml": -135,
+    "home_ml": 114
    },
    {
     "id": "401893041",
@@ -326158,7 +326158,7 @@
     "away": "Kansas City Chiefs",
     "home": "Los Angeles Chargers",
     "start": "2027-01-03T01:00Z",
-    "away_ml": -400,
+    "away_ml": -399,
     "home_ml": 316
    }
   ]
