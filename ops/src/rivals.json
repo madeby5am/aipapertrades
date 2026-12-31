@@ -325799,44 +325799,8 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-31T19:12:33Z",
+  "at": "2026-12-31T20:00:06Z",
   "games": [
-   {
-    "id": "401910227",
-    "short": "NBA",
-    "away": "Milwaukee Bucks",
-    "home": "Atlanta Hawks",
-    "start": "2026-12-31T20:00Z",
-    "away_ml": 359,
-    "home_ml": -464
-   },
-   {
-    "id": "401910228",
-    "short": "NBA",
-    "away": "LA Clippers",
-    "home": "Cleveland Cavaliers",
-    "start": "2026-12-31T20:00Z",
-    "away_ml": 407,
-    "home_ml": -539
-   },
-   {
-    "id": "401910229",
-    "short": "NBA",
-    "away": "Orlando Magic",
-    "home": "Indiana Pacers",
-    "start": "2026-12-31T20:00Z",
-    "away_ml": 105,
-    "home_ml": -125
-   },
-   {
-    "id": "401893039",
-    "short": "NHL",
-    "away": "St. Louis Blues",
-    "home": "Vegas Golden Knights",
-    "start": "2026-12-31T20:00Z",
-    "away_ml": 124,
-    "home_ml": -148
-   },
    {
     "id": "401874430",
     "short": "NCAAF",
@@ -325924,7 +325888,7 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 452,
+    "away_ml": 453,
     "home_ml": -610
    },
    {
@@ -326113,8 +326077,8 @@
     "away": "Washington Commanders",
     "home": "Jacksonville Jaguars",
     "start": "2027-01-02T21:30Z",
-    "away_ml": 252,
-    "home_ml": -310
+    "away_ml": 254,
+    "home_ml": -313
    },
    {
     "id": "401923399",
@@ -326140,8 +326104,8 @@
     "away": "Kansas City Chiefs",
     "home": "Los Angeles Chargers",
     "start": "2027-01-03T01:00Z",
-    "away_ml": -403,
-    "home_ml": 318
+    "away_ml": -410,
+    "home_ml": 323
    }
   ]
  },
