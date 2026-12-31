@@ -325799,7 +325799,7 @@
   }
  ],
  "games_open": {
-  "at": "2026-12-31T20:00:06Z",
+  "at": "2026-12-31T20:44:33Z",
   "games": [
    {
     "id": "401874430",
@@ -325816,8 +325816,8 @@
     "away": "Denver Nuggets",
     "home": "Minnesota Timberwolves",
     "start": "2026-12-31T21:00Z",
-    "away_ml": -125,
-    "home_ml": 105
+    "away_ml": -129,
+    "home_ml": 109
    },
    {
     "id": "401910231",
@@ -325843,8 +325843,8 @@
     "away": "UConn Huskies",
     "home": "Butler Bulldogs",
     "start": "2027-01-01T00:00Z",
-    "away_ml": -399,
-    "home_ml": 315
+    "away_ml": -420,
+    "home_ml": 330
    },
    {
     "id": "401874431",
@@ -325888,8 +325888,8 @@
     "away": "Baltimore Ravens",
     "home": "Cincinnati Bengals",
     "start": "2027-01-01T01:15Z",
-    "away_ml": 453,
-    "home_ml": -610
+    "away_ml": 456,
+    "home_ml": -620
    },
    {
     "id": "401910234",
@@ -325897,8 +325897,8 @@
     "away": "New York Knicks",
     "home": "Phoenix Suns",
     "start": "2027-01-01T02:00Z",
-    "away_ml": -135,
-    "home_ml": 114
+    "away_ml": 103,
+    "home_ml": -122
    },
    {
     "id": "401893041",
@@ -326033,7 +326033,7 @@
     "home": "Nottingham Forest",
     "start": "2027-01-02T15:00Z",
     "away_ml": 320,
-    "home_ml": -110
+    "home_ml": -115
    },
    {
     "id": "401879178",
@@ -326068,8 +326068,8 @@
     "away": "Memphis Tigers",
     "home": "Louisiana Tech Bulldogs",
     "start": "2027-01-02T20:30Z",
-    "away_ml": -410,
-    "home_ml": 320
+    "away_ml": -425,
+    "home_ml": 330
    },
    {
     "id": "401873160",
@@ -326104,8 +326104,8 @@
     "away": "Kansas City Chiefs",
     "home": "Los Angeles Chargers",
     "start": "2027-01-03T01:00Z",
-    "away_ml": -410,
-    "home_ml": 323
+    "away_ml": -411,
+    "home_ml": 324
    }
   ]
  },
