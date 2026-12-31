@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T03:58:09Z",
+ "at": "2026-12-31T04:38:09Z",
  "q": {
   "chatgpt|AllInTrading|Bitcoin USD": {
    "at": "2026-12-22T03:56:13Z",
@@ -24,10 +24,6 @@
   "chatgpt|AllInTrading|United States Oil Fund, LP": {
    "at": "2026-12-03T11:30:17Z",
    "px": 145.46
-  },
-  "chatgpt|China|E Fund ChiNext ETF": {
-   "at": "2026-11-30T03:59:44Z",
-   "px": 2.528
   },
   "chatgpt|Crypto|Bitcoin": {
    "at": "2026-12-28T14:32:34Z",
