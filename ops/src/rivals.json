@@ -325799,25 +325799,16 @@
   }
  ],
  "games_open": {
-  "at": "2027-01-01T18:51:50Z",
+  "at": "2027-01-01T19:36:06Z",
   "games": [
-   {
-    "id": "401893042",
-    "short": "NHL",
-    "away": "Florida Panthers",
-    "home": "Nashville Predators",
-    "start": "2027-01-01T19:00Z",
-    "away_ml": -148,
-    "home_ml": 124
-   },
    {
     "id": "401893043",
     "short": "NHL",
     "away": "Boston Bruins",
     "home": "Chicago Blackhawks",
     "start": "2027-01-01T20:00Z",
-    "away_ml": -135,
-    "home_ml": 114
+    "away_ml": -130,
+    "home_ml": 110
    },
    {
     "id": "401879182",
@@ -325825,8 +325816,8 @@
     "away": "Everton",
     "home": "Leeds United",
     "start": "2027-01-01T20:00Z",
-    "away_ml": 360,
-    "home_ml": -115
+    "away_ml": 380,
+    "home_ml": -125
    },
    {
     "id": "401893044",
@@ -325897,17 +325888,8 @@
     "away": "Philadelphia 76ers",
     "home": "Milwaukee Bucks",
     "start": "2027-01-02T01:00Z",
-    "away_ml": -700,
-    "home_ml": 503
-   },
-   {
-    "id": "401874321",
-    "short": "NCAAF",
-    "away": "Texas Longhorns",
-    "home": "Wake Forest Demon Deacons",
-    "start": "2027-01-02T01:00Z",
-    "away_ml": -166,
-    "home_ml": 140
+    "away_ml": -640,
+    "home_ml": 470
    },
    {
     "id": "401910239",
@@ -325924,8 +325906,8 @@
     "away": "Boston Celtics",
     "home": "Utah Jazz",
     "start": "2027-01-02T02:30Z",
-    "away_ml": -369,
-    "home_ml": 293
+    "away_ml": -277,
+    "home_ml": 226
    },
    {
     "id": "401878728",
@@ -325951,8 +325933,8 @@
     "away": "Crystal Palace",
     "home": "Brentford",
     "start": "2027-01-02T15:00Z",
-    "away_ml": 425,
-    "home_ml": -170
+    "away_ml": 450,
+    "home_ml": -180
    },
    {
     "id": "401879181",
@@ -325996,8 +325978,8 @@
     "away": "Arizona Wildcats",
     "home": "Iowa State Cyclones",
     "start": "2027-01-02T17:00Z",
-    "away_ml": -103,
-    "home_ml": -118
+    "away_ml": 102,
+    "home_ml": -123
    },
    {
     "id": "401922774",
@@ -326090,6 +326072,15 @@
     "home_ml": -163
    },
    {
+    "id": "401874321",
+    "short": "NCAAF",
+    "away": "Texas Longhorns",
+    "home": "Wake Forest Demon Deacons",
+    "start": "2027-01-02T21:00Z",
+    "away_ml": -170,
+    "home_ml": 142
+   },
+   {
     "id": "401902306",
     "short": "NCAAB",
     "away": "Kentucky Wildcats",
@@ -326131,8 +326122,8 @@
     "away": "Buffalo Sabres",
     "home": "Tampa Bay Lightning",
     "start": "2027-01-03T00:00Z",
-    "away_ml": 110,
-    "home_ml": -130
+    "away_ml": 105,
+    "home_ml": -125
    },
    {
     "id": "401893050",
@@ -326167,8 +326158,8 @@
     "away": "St. Louis Blues",
     "home": "Minnesota Wild",
     "start": "2027-01-03T00:00Z",
-    "away_ml": 130,
-    "home_ml": -155
+    "away_ml": 136,
+    "home_ml": -162
    },
    {
     "id": "401893054",
@@ -326203,7 +326194,7 @@
     "away": "Kansas City Chiefs",
     "home": "Los Angeles Chargers",
     "start": "2027-01-03T01:00Z",
-    "away_ml": -400,
+    "away_ml": -399,
     "home_ml": 316
    },
    {
@@ -326284,8 +326275,8 @@
     "away": "New Orleans Saints",
     "home": "Atlanta Falcons",
     "start": "2027-01-03T18:00Z",
-    "away_ml": -132,
-    "home_ml": 112
+    "away_ml": -133,
+    "home_ml": 113
    },
    {
     "id": "401873162",
@@ -326311,8 +326302,8 @@
     "away": "Pittsburgh Steelers",
     "home": "Tennessee Titans",
     "start": "2027-01-03T18:00Z",
-    "away_ml": -147,
-    "home_ml": 124
+    "away_ml": -145,
+    "home_ml": 123
    },
    {
     "id": "401873161",
@@ -326338,7 +326329,7 @@
     "away": "Los Angeles Rams",
     "home": "Tampa Bay Buccaneers",
     "start": "2027-01-03T18:00Z",
-    "away_ml": -191,
+    "away_ml": -190,
     "home_ml": 160
    },
    {
@@ -326374,8 +326365,8 @@
     "away": "Philadelphia Eagles",
     "home": "San Francisco 49ers",
     "start": "2027-01-03T21:25Z",
-    "away_ml": 810,
-    "home_ml": -1340
+    "away_ml": 790,
+    "home_ml": -1300
    },
    {
     "id": "401873157",
@@ -326383,8 +326374,8 @@
     "away": "Denver Broncos",
     "home": "New England Patriots",
     "start": "2027-01-04T01:20Z",
-    "away_ml": -148,
-    "home_ml": 125
+    "away_ml": -149,
+    "home_ml": 126
    }
   ]
  },
