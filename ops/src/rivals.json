@@ -325799,17 +325799,8 @@
   }
  ],
  "games_open": {
-  "at": "2027-01-01T21:40:10Z",
+  "at": "2027-01-01T22:22:40Z",
   "games": [
-   {
-    "id": "401910235",
-    "short": "NBA",
-    "away": "San Antonio Spurs",
-    "home": "Washington Wizards",
-    "start": "2027-01-01T22:00Z",
-    "away_ml": -567,
-    "home_ml": 424
-   },
    {
     "id": "401893046",
     "short": "NHL",
@@ -325906,7 +325897,7 @@
     "away": "Fulham",
     "home": "Nottingham Forest",
     "start": "2027-01-02T15:00Z",
-    "away_ml": 320,
+    "away_ml": 340,
     "home_ml": -115
    },
    {
@@ -325915,8 +325906,8 @@
     "away": "Hull City",
     "home": "Sunderland",
     "start": "2027-01-02T15:00Z",
-    "away_ml": 300,
-    "home_ml": 105
+    "away_ml": 320,
+    "home_ml": 100
    },
    {
     "id": "401874432",
@@ -325933,8 +325924,8 @@
     "away": "Arizona Wildcats",
     "home": "Iowa State Cyclones",
     "start": "2027-01-02T17:00Z",
-    "away_ml": 133,
-    "home_ml": -161
+    "away_ml": 140,
+    "home_ml": -170
    },
    {
     "id": "401922774",
@@ -325978,8 +325969,8 @@
     "away": "West Virginia Mountaineers",
     "home": "Kansas Jayhawks",
     "start": "2027-01-02T18:30Z",
-    "away_ml": 267,
-    "home_ml": -334
+    "away_ml": 275,
+    "home_ml": -344
    },
    {
     "id": "401921782",
@@ -325987,8 +325978,8 @@
     "away": "USC Trojans",
     "home": "Indiana Hoosiers",
     "start": "2027-01-02T19:00Z",
-    "away_ml": 229,
-    "home_ml": -284
+    "away_ml": 237,
+    "home_ml": -294
    },
    {
     "id": "401918103",
@@ -325998,6 +325989,15 @@
     "start": "2027-01-02T19:00Z",
     "away_ml": -254,
     "home_ml": 206
+   },
+   {
+    "id": "401918100",
+    "short": "NCAAB",
+    "away": "California Golden Bears",
+    "home": "Duke Blue Devils",
+    "start": "2027-01-02T19:15Z",
+    "away_ml": 1160,
+    "home_ml": -1900
    },
    {
     "id": "401893047",
@@ -326122,8 +326122,8 @@
     "away": "Nashville Predators",
     "home": "Carolina Hurricanes",
     "start": "2027-01-03T00:00Z",
-    "away_ml": 260,
-    "home_ml": -325
+    "away_ml": 280,
+    "home_ml": -355
    },
    {
     "id": "401893052",
@@ -326347,8 +326347,8 @@
     "away": "Seattle Seahawks",
     "home": "Carolina Panthers",
     "start": "2027-01-03T18:00Z",
-    "away_ml": -200,
-    "home_ml": 167
+    "away_ml": -198,
+    "home_ml": 166
    },
    {
     "id": "401873168",
